@@ -1,0 +1,17 @@
+{
+  "name": "lean-pekopuzzle-web",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview --host 127.0.0.1 --port 8765"
+  },
+  "dependencies": {
+    "leanfran": "^0.17.0"
+  },
+  "devDependencies": {
+    "typescript": "^5.8.3",
+    "vite": "^6.3.5"
+  }
+}
