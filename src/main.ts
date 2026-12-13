@@ -51,6 +51,7 @@ function render() {
     cell.classList.toggle('star',value===1);
     cell.classList.toggle('target',!!hint?.targets.some(([a,b])=>a===r&&b===c));
     cell.classList.toggle('premise',!!hint?.premiseCells.some(([a,b])=>a===r&&b===c));
+    cell.classList.toggle('scope',!!hint?.scopeCells.some(([a,b])=>a===r&&b===c));
     cell.setAttribute('aria-label', U.cell(r,c,puzzle.regionGrid[r][c],value));
     cell.disabled=loading;
   }
@@ -138,7 +139,7 @@ async function newPuzzle() {
   if(loading)return;
   loading=true;clearTap();invalidate();render();el('status').textContent=U.loading;
   el<HTMLButtonElement>('new').disabled=true;
-  try {puzzle=await pool.take('hard');reset();buildBoard();render();}
+  try {puzzle=await pool.take('hard');el<HTMLDetailsElement>('proof').open=false;reset();buildBoard();render();}
   catch {el('status').textContent=U.error;}
   finally {loading=false;el<HTMLButtonElement>('new').disabled=false;render();}
 }

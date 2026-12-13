@@ -72,23 +72,21 @@ export function formatCoordForLang(r: number, c: number, n: number, lang: Lang):
     const col = EN_COL_LETTERS[c] ?? String(c + 1);
     return `${col}${r + 1}`;
   }
-  const suji = String(n - c);
-  const dan = JA_ROW_LABELS[r] ?? String(r + 1);
-  return `${suji}${dan}`;
+  return `${r + 1}行${c + 1}列`;
 }
 
 export function formatColLabel(c: number, n: number, lang: Lang): string {
   if (lang === "en") {
     return `column ${EN_COL_LETTERS[c] ?? String(c + 1)}`;
   }
-  return `${n - c}筋`;
+  return `${c + 1}列`;
 }
 
 export function formatRowLabel(r: number, lang: Lang): string {
   if (lang === "en") {
     return `row ${r + 1}`;
   }
-  return `${JA_ROW_LABELS[r] ?? String(r + 1)}段`;
+  return `${r + 1}行`;
 }
 
 export interface ExplainStrings {
@@ -248,7 +246,7 @@ export const UI_STRINGS: Record<Lang, UiStrings> = {
     menuTitle: "メニュー",
     remainingAria: "残りの星",
     statusLabelPrefix: "あと",
-    remainingCount: (n) => `${n}人`,
+    remainingCount: (n) => `${n}個`,
     livesAria: "残りライフ",
     scoreTitle: "論理ポイントとランクを見る",
     scoreAria: "累計論理ポイント",
@@ -269,8 +267,8 @@ export const UI_STRINGS: Record<Lang, UiStrings> = {
     loadingBoard: "問題を用意しています…",
     loadingDiff: (label) => `${label}の問題を用意しています…`,
     rulesAria: "ルール",
-    ruleColor: "色ごとに1人",
-    ruleLine: "縦と横に1人",
+    ruleColor: "色ごとに1個",
+    ruleLine: "縦と横に1個",
     ruleNoTouch: "隣り合わない",
     hintBtn: "ヒント",
     hintLimit: "ヒントの上限",
@@ -287,8 +285,8 @@ export const UI_STRINGS: Record<Lang, UiStrings> = {
     autoExcludeTitle: "星を置いたとき、同じ段、筋、色、周囲8マスを自動で×にする",
     statusSweeping: "✨ クリア！残りマスを集計中…",
     statusCleared: "🎉 クリア！星を全員見つけました！",
-    statusClearedPekoraOnly: "星のみで全9人を発見!",
-    statusClearedXOnly: "×のみで全9人を発見!",
+    statusClearedPekoraOnly: "星のみで全9個を発見!",
+    statusClearedXOnly: "×のみで全9個を発見!",
     clearStyleChip: { pekoraOnly: "星のみ達成!", xOnly: "×のみ達成!" },
     statusGameOver: "惜しい！点線のマスに星がいました",
     nextPuzzleBtn: "次の問題へ",
@@ -307,7 +305,7 @@ export const UI_STRINGS: Record<Lang, UiStrings> = {
       {
         mark: "ルール",
         cls: "rule",
-        html: "どの段、筋、色エリアにも、星は <strong>1人だけ</strong>。星同士は斜めも含めて <strong>隣り合いません</strong>。",
+        html: "どの段、筋、色エリアにも、星は <strong>1個だけ</strong>。星同士は斜めも含めて <strong>隣り合いません</strong>。",
       },
       {
         mark: "×",
@@ -383,24 +381,24 @@ export const UI_STRINGS: Record<Lang, UiStrings> = {
         badge: "Lv3 共通干渉",
         pts: "× +15pt / 先読み +30pt",
         descHtml:
-          "ある色エリアの候補（○）の <strong>どれを選んでも干渉するマス</strong>（すべてに隣り合うマスや、段と筋の交点など）には置けません。そこに置くとそのエリアに星が1人も置けなくなるため × です。",
+          "ある色エリアの候補（○）の <strong>どれを選んでも干渉するマス</strong>（すべてに隣り合うマスや、段と筋の交点など）には置けません。そこに置くとそのエリアに星が1個も置けなくなるため × です。",
       },
       {
         badge: "Lv4 Hall 理論",
         pts: "× +40pt / 一撃 +60pt",
         descHtml:
-          "<strong>2つの色エリア</strong> の候補が <strong>2つの段</strong> だけに収まっているとき、その2人で2段が満員になります。よって同じ2段の他色はまとめて × にできます（3色×3段なども同様）。",
+          "<strong>2つの色エリア</strong> の候補が <strong>2つの段</strong> だけに収まっているとき、その2個で2段が満員になります。よって同じ2段の他色はまとめて × にできます（3色×3段なども同様）。",
       },
       {
         badge: "Lv5 混合 Hall（2×2 枠込み）",
         pts: "× +70pt / 一撃 +100pt",
         descHtml:
-          "2×2 の4マスにも星は <strong>最大1人</strong> しか入れません。2つの色エリアの候補が「1つの段 + 1つの2×2枠」など <strong>定員1の枠2つ</strong> に収まれば満員になり、枠内の他色をすべて × にできます。",
+          "2×2 の4マスにも星は <strong>最大1個</strong> しか入れません。2つの色エリアの候補が「1つの段 + 1つの2×2枠」など <strong>定員1の枠2つ</strong> に収まれば満員になり、枠内の他色をすべて × にできます。",
       },
     ],
     hallTitle: "Hall（ホール）とは？",
     hallTextHtml:
-      "数学の <strong>ホールの結婚定理（Hall's Marriage Theorem）</strong> に由来する考え方です。「k 個のグループに 1 人ずつ選ぶとき、もし全員の候補が k 個の枠に収まっていたら、その k 枠は完全に埋まり他のグループは入れない」という鳩の巣の原理の応用で、パズルで仮定法なしに難問を解く切り札になります。",
+      "数学の <strong>ホールの結婚定理（Hall's Marriage Theorem）</strong> に由来する考え方です。「k 個のグループに 1 個ずつ選ぶとき、もし全員の候補が k 個の枠に収まっていたら、その k 枠は完全に埋まり他のグループは入れない」という鳩の巣の原理の応用で、パズルで仮定法なしに難問を解く切り札になります。",
     guideBackBtn: "論理ポイントへ戻る",
     guideBackTutorialBtn: "遊び方へ戻る",
     confirmDefaultText: "途中の盤面はリセットされます。累計ポイントはそのまま残ります。",
@@ -437,7 +435,7 @@ export const UI_STRINGS: Record<Lang, UiStrings> = {
       "論理うさぎ",
       "推理うさぎ",
       "領域マスター",
-      "Hall の達人",
+      "Hall の達個",
       "証明王星",
     ],
     moveLabels: {
@@ -507,12 +505,12 @@ export const UI_STRINGS: Record<Lang, UiStrings> = {
       }),
       hallGroup: (s1, s2, groupCount, target, targetCount) => ({
         tag: "Hall 理論",
-        message: `${s1}の星${groupCount}人（青枠）は、すべて${s2}の中に入ります。これで満員になるため、青枠の外にある${target}には置けません。`,
+        message: `${s1}の星${groupCount}個（青枠）は、すべて${s2}の中に入ります。これで満員になるため、青枠の外にある${target}には置けません。`,
         applyLabel: targetCount > 1 ? `${targetCount}マスに × を付ける` : "× を付ける",
       }),
       mixedHall: (s1, s2, groupCount, target, targetCount) => ({
         tag: "混合 Hall",
-        message: `${s1}の星${groupCount}人（青枠）は、すべて${s2}（各定員1）の中に収まります。これで満員になるため、青枠の外にある${target}には置けません。`,
+        message: `${s1}の星${groupCount}個（青枠）は、すべて${s2}（各定員1）の中に収まります。これで満員になるため、青枠の外にある${target}には置けません。`,
         applyLabel: targetCount > 1 ? `${targetCount}マスに × を付ける` : "× を付ける",
       }),
     },
@@ -860,3 +858,4 @@ export const STAR_UI = {
   remaining: (count: number) => `星 ${count} / 9`,
   cell: (r: number, c: number, region: number, value: number) => `${r+1}行${c+1}列、エリア${region+1}、${value===1?'星':value===2?'バツ':'空き'}`,
 };
+
