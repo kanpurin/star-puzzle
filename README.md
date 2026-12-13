@@ -13,6 +13,16 @@ Changes: replaced the character theme with stars; fixed difficulty to hard; rebu
 
     npm run build
 
+## Puzzle generation
+
+The generator samples alternative placements and prefers boundary edits that rule out more of them while keeping every region connected. Every displayed puzzle still passes the original Lean deduction engine. The hard board selector counts distinct deduction reasons, favors an accessible opening and looks for advanced deductions before the endgame. It starts with a curated hard board while the worker generates the next one.
+
+Run the reproducible generation audit with Node 22.18+ or Node 24:
+
+    npm run audit:generation -- 100 52291
+
+The audit independently enumerates all 47,622 non-touching row and column placements, checks unique candidates against that enumeration, and tries an experimental two-region deduction on boards that stall. The experimental rule runs only in the audit.
+
 ## GitHub Pages
 
 Push this directory as the root of a GitHub repository. In Settings > Pages, choose GitHub Actions as the build source. The included workflow builds and deploys the site. Relative asset URLs support project pages.

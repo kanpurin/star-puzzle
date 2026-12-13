@@ -1,4 +1,4 @@
-// Modified: prefetch hard puzzles only.
+// Modified: serve a curated hard board immediately, then prefetch hard puzzles.
 import { loadSharedPuzzle, type Difficulty, type VerifiedPuzzle } from "./generator.ts";
 
 interface WorkerResponse {
@@ -26,9 +26,17 @@ const RESERVE: Record<Difficulty, string[]> = {
     "AGytvd6Yk-0hWMmpxxQdNYFfGxfLcyuLxA3pTKZ-2sib",
   ],
   hard: [
-    "AbJW2YAz6HunGpwBDdpjbZjF4YJnmWU8B-wRobtHg_Kx",
-    "AKMEvkd_fJAkggTYKySgoprlHOFc3dlZxeQhGnKW_M3p",
-    "AbILOkPScttJDxtwn1wPh15VUv0IHTkqvmMdpr8osD5H",
+    "AAByfcxjMTVQhZrbUJ6FesPhBuzRQD9fMlMXki-ggn1F",
+    "AbK29uhHHFlI7fEBffCzopGPVTB7C3HDviHNF5zBWTfg",
+    "AGyHlFpeJyajpbdvjz4fXs9JBjsmdyyI6xXjID_mOrEe",
+    "AbK2QoEeTE20IkJ983Xeq0fDK75f4Fe2FKt2nc4DApf6",
+    "AAABT0B-lG46NuwXvOYQesy27zC_Qxs6DDqpPJLxWFAB",
+    "AUICzUZ6jCRbIMfrdjvjTvvHbkIzAf3gekzRze8oPDG3",
+    "AXxf3DKHEvkDvzfseIWtUCYfr03xc4-gezcQWGHnhbBK",
+    "AN9j9Tk1pYIJ2GW-yNJWSIpZq71rChkVkIQDZY4goSgv",
+    "AKNkAXgD4CgZ8LB2WoCO99qPGNc4y4Yu73pHZEyAqgKt",
+    "AQ-yU-e4-krSICshxxTa3r-q5nC7PEm-JPvy6AcwXNvk",
+    "AUICyuwe2DCjpvjZPjMbcKNL8QRPemWN8fCRn-Yu1o23",
   ],
   pekora: [
     "AQ_Fb0364shOpYOiEG6EniCIj-dCn4ot2uQpwlinc5pr",
@@ -107,6 +115,12 @@ export class PuzzlePool {
     if (cached) {
       this.scheduleNext();
       return cached;
+    }
+
+    if (diff === "hard" && !this.reserveIndex.has(diff)) {
+      const puzzle = this.reserve(diff);
+      this.scheduleNext();
+      return puzzle;
     }
 
     if (this.worker && this.active && this.active !== diff && !this.waiters[this.active].length) {

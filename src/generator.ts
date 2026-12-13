@@ -1,5 +1,6 @@
 // Region growth and repair propose candidates. The Lean solver verifies each
 // generated or shared puzzle, including its solution and difficulty.
+// Modified: rank boundary edits and select hard boards by the deduction trace.
 
 import {
   Pekopuzzle,
@@ -8,6 +9,7 @@ import {
 } from "./_lean/Pekopuzzle/Api.ts";
 import { UI_STRINGS, type Lang } from "./i18n.ts";
 import { decodeBoardCode } from "./shareCode.ts";
+import { hardPuzzleScore, IDEAL_HARD_SCORE, profileTrace } from "./difficulty.ts";
 
 export const SIZE = 9;
 
@@ -481,6 +483,10 @@ function isRegionConnected(grid: number[][], reg: number): boolean {
 }
 
 export function findUpToTwoSolutions(regionGrid: number[][]): number[][] {
+  return findSolutions(regionGrid, 2);
+}
+
+function findSolutions(regionGrid: number[][], limit: number): number[][] {
   const n = regionGrid.length;
   const posByRow = Array<number>(n).fill(-1);
   const usedCol = Array<boolean>(n).fill(false);
@@ -488,7 +494,7 @@ export function findUpToTwoSolutions(regionGrid: number[][]): number[][] {
   const solutions: number[][] = [];
 
   function dfs(r: number): void {
-    if (solutions.length >= 2) return;
+    if (solutions.length >= limit) return;
     if (r === n) {
       solutions.push(posByRow.slice());
       return;
@@ -505,7 +511,7 @@ export function findUpToTwoSolutions(regionGrid: number[][]): number[][] {
       usedReg[reg] = false;
       usedCol[c] = false;
       posByRow[r] = -1;
-      if (solutions.length >= 2) return;
+      if (solutions.length >= limit) return;
     }
   }
 
@@ -522,63 +528,47 @@ function repairTowardUnique(regionGrid: number[][], solCols: number[]): boolean 
     [0, 1],
   ];
 
+  const seen = new Set([regionGrid.flat().join(',')]);
   for (let step = 0; step < 28; step++) {
-    const sols = findUpToTwoSolutions(regionGrid);
+    const sols = findSolutions(regionGrid, 6);
     if (sols.length === 1) return true;
     if (sols.length === 0) return false;
 
-    const alt = sols[0].every((c, r) => c === solCols[r]) ? sols[1] : sols[0];
+    // Recoloring a cell breaks every sampled solution using it: the destination
+    // region already contains another star in each of those solutions.
+    const affected = Array<number>(n * n).fill(0);
+    for (const solution of sols) {
+      solution.forEach((c, r) => {
+        if (c !== solCols[r]) affected[r * n + c]++;
+      });
+    }
+    const cells = shuffle([...affected.keys()].filter((k) => k % n !== solCols[Math.floor(k / n)]));
+    cells.sort((a, b) => affected[b] - affected[a]);
     let changed = false;
-    const diffRows = shuffle([...Array(n).keys()].filter((r) => alt[r] !== solCols[r]));
-    for (const r of diffRows) {
-      const c = alt[r];
+    for (const k of cells) {
+      const r = Math.floor(k / n);
+      const c = k % n;
       const oldReg = regionGrid[r][c];
-      const neighborRegs: number[] = [];
+      const tried = new Set([oldReg]);
       for (const [dr, dc] of shuffle(dirs)) {
         const nr = r + dr;
         const nc = c + dc;
-        if (nr >= 0 && nr < n && nc >= 0 && nc < n) {
-          const candReg = regionGrid[nr][nc];
-          if (candReg !== oldReg && !neighborRegs.includes(candReg)) {
-            neighborRegs.push(candReg);
-          }
-        }
-      }
-      for (const newReg of neighborRegs) {
+        const newReg = regionGrid[nr]?.[nc];
+        if (newReg === undefined || tried.has(newReg)) continue;
+        tried.add(newReg);
         regionGrid[r][c] = newReg;
         if (isRegionConnected(regionGrid, oldReg)) {
-          changed = true;
-          break;
+          const key = regionGrid.flat().join(',');
+          if (!seen.has(key)) {
+            seen.add(key);
+            changed = true;
+            break;
+          }
         }
         regionGrid[r][c] = oldReg;
       }
       if (changed) break;
     }
-
-    if (!changed) {
-      const cells = shuffle(
-        [...Array(n * n).keys()].map((k): [number, number] => [Math.floor(k / n), k % n]),
-      );
-      for (const [r, c] of cells) {
-        if (solCols[r] === c) continue;
-        const oldReg = regionGrid[r][c];
-        for (const [dr, dc] of shuffle(dirs)) {
-          const nr = r + dr;
-          const nc = c + dc;
-          if (nr >= 0 && nr < n && nc >= 0 && nc < n && regionGrid[nr][nc] !== oldReg) {
-            const newReg = regionGrid[nr][nc];
-            regionGrid[r][c] = newReg;
-            if (isRegionConnected(regionGrid, oldReg)) {
-              changed = true;
-              break;
-            }
-            regionGrid[r][c] = oldReg;
-          }
-        }
-        if (changed) break;
-      }
-    }
-
     if (!changed) break;
   }
 
@@ -684,8 +674,7 @@ function verifyPuzzle(flatRegions: number[], maxLevel: number): VerifiedPuzzle |
   };
 }
 
-export function generateVerifiedPuzzle(difficulty: Difficulty = "normal"): VerifiedPuzzle {
-  const cfg = DIFFICULTY_CONFIG[difficulty] ?? DIFFICULTY_CONFIG.normal;
+export function generateUniqueCandidate(difficulty: Difficulty): number[][] | null {
   const profile: RegionProfile =
     difficulty === "peko"
       ? "peko"
@@ -693,16 +682,34 @@ export function generateVerifiedPuzzle(difficulty: Difficulty = "normal"): Verif
         ? "compact"
         : "standard";
 
-  while (true) {
-    const solCols = generateValidSolution(SIZE);
-    const regionGrid = generateConnectedRegions(SIZE, solCols, profile);
-    if (!repairTowardUnique(regionGrid, solCols)) continue;
+  const solCols = generateValidSolution(SIZE);
+  const regionGrid = generateConnectedRegions(SIZE, solCols, profile);
+  return repairTowardUnique(regionGrid, solCols) ? regionGrid : null;
+}
 
+export function generateVerifiedPuzzle(difficulty: Difficulty = "normal"): VerifiedPuzzle {
+  const cfg = DIFFICULTY_CONFIG[difficulty] ?? DIFFICULTY_CONFIG.normal;
+  let best: VerifiedPuzzle | null = null;
+  let bestScore = -Infinity;
+  // Once there is a valid board, limit extra work even when ideal boards are rare.
+  let remainingAttempts = 12;
+  while (!best || remainingAttempts-- > 0) {
+    const regionGrid = generateUniqueCandidate(difficulty);
+    if (!regionGrid) continue;
     const flatRegions = regionGrid.flat();
     if (cfg.minLevel >= 4 && !Pekopuzzle.mayRequireHallFlat(SIZE, cfg.minLevel, flatRegions)) continue;
     const puzzle = verifyPuzzle(flatRegions, cfg.maxLevel);
-    if (puzzle && puzzle.maxLevelUsed >= cfg.minLevel) return puzzle;
+    if (!puzzle || puzzle.maxLevelUsed < cfg.minLevel) continue;
+    if (difficulty !== "hard") return puzzle;
+
+    const score = hardPuzzleScore(profileTrace(puzzle.trace));
+    if (score === IDEAL_HARD_SCORE) return puzzle;
+    if (score > bestScore) {
+      bestScore = score;
+      best = puzzle;
+    }
   }
+  return best!;
 }
 
 export function difficultyFromMaxLevel(maxLevelUsed: number): Difficulty {
