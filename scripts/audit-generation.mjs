@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { Pekopuzzle } from '../src/_lean/Pekopuzzle/Api.ts';
-import { ENHANCED_HINT_LEVEL, SIZE, findUpToTwoSolutions, generateUniqueCandidate } from '../src/generator.ts';
+import { ENHANCED_HINT_LEVEL, SIZE, findUpToTwoSolutions, generateCandidate, loadSharedPuzzle } from '../src/generator.ts';
 import { decodeBoardCode, encodeBoardCode } from '../src/shareCode.ts';
 import { needsTopDeductionEarly } from '../src/difficulty.ts';
 import { solveWithRegionPairs } from '../src/extendedSolver.ts';
@@ -88,9 +88,9 @@ for (const code of TOP_RESERVE_CODES) {
   assert.equal(exact.length, 1, `Reserve board ${code} must have one solution`);
   const four = Pekopuzzle.solveFlat(SIZE, 4, regions);
   assert(!four.solved, `Lv4 unexpectedly solved reserve board ${code}`);
-  const five = Pekopuzzle.solveFlat(SIZE, 5, regions);
-  assert(five.solved && needsTopDeductionEarly(five.trace), `Reserve board ${code} must need Lv5 early`);
-  assert.deepEqual(five.solution.map(Number), exact[0].map(cell => cell % SIZE));
+  const puzzle = loadSharedPuzzle(code);
+  assert(puzzle?.maxLevelUsed === 5 && needsTopDeductionEarly(puzzle.trace), `Reserve board ${code} must need Lv5 early`);
+  assert.deepEqual(puzzle.solutionCols, exact[0].map(cell => cell % SIZE));
   const state = Array(regions.length).fill(0);
   for (const action of four.trace) {
     replayMark(state, [Number(action.targetRow), Number(action.targetCol)], Number(action.rule) === 0 ? 1 : 2, exact[0]);
@@ -147,7 +147,7 @@ let pairAtFive = 0;
 let rescuedByPair = 0;
 const stalledExamples = [];
 for (let attempt = 0; attempt < sampleSize * 5 && sampled < sampleSize; attempt++) {
-  const grid = generateUniqueCandidate('hard');
+  const grid = generateCandidate('hard');
   if (!grid) continue;
   sampled++;
   const regions = grid.flat();

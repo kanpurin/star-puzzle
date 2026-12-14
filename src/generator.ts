@@ -657,18 +657,25 @@ function verifyPuzzle(flatRegions: number[], maxLevel: number): VerifiedPuzzle |
   const solved = Pekopuzzle.solveFlat(SIZE, maxLevel, flatRegions);
   if (!solved.solved) return null;
 
+  const regionGrid = Array.from({ length: SIZE }, (_, r) => flatRegions.slice(r * SIZE, (r + 1) * SIZE));
+  const exact = solveExact(regionGrid);
+  if (exact.kind !== "unique") return null;
+  if (solved.solution.length !== exact.solution.length
+    || !solved.solution.every((col, row) => Number(col) === exact.solution[row])) return null;
+
   const maxLevelUsed = Number(solved.maxLevelUsed);
   return {
-    regionGrid: Array.from({ length: SIZE }, (_, r) => flatRegions.slice(r * SIZE, (r + 1) * SIZE)),
+    regionGrid,
     flatRegions,
-    solutionCols: solved.solution.map(Number),
+    solutionCols: exact.solution,
     maxLevelUsed,
     trace: solved.trace,
     difficulty: difficultyFromMaxLevel(maxLevelUsed),
   };
 }
 
-export function generateUniqueCandidate(difficulty: Difficulty): number[][] | null {
+// The fast sampler guides repairs. verifyPuzzle runs the certified uniqueness check.
+export function generateCandidate(difficulty: Difficulty): number[][] | null {
   const profile: RegionProfile =
     difficulty === "peko"
       ? "peko"
@@ -688,7 +695,7 @@ export function generateVerifiedPuzzle(difficulty: Difficulty = "normal"): Verif
   // Once there is a valid board, limit extra work even when ideal boards are rare.
   let remainingAttempts = 12;
   while (!best || remainingAttempts-- > 0) {
-    const regionGrid = generateUniqueCandidate(difficulty);
+    const regionGrid = generateCandidate(difficulty);
     if (!regionGrid) continue;
     const flatRegions = regionGrid.flat();
     if (cfg.minLevel >= 4 && !Pekopuzzle.mayRequireHallFlat(SIZE, cfg.minLevel, flatRegions)) continue;

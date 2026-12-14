@@ -21,7 +21,7 @@ The complete search chooses one column per row. It rejects only choices forbidde
 
 `StarExact.lean` defines the executable search and proves `solveFlat_of_unique` for arbitrary board sizes and allowed-cell masks. The stronger `solve_singleton_iff` also proves that returning exactly one placement implies it is the unique valid answer. `Valid` requires one permitted cell per row and pairwise compatibility. On a normalized board, distinct columns and regions among N stars imply exactly one star in each column and region.
 
-The browser's complete solver and the game's fallback hint call `solveFlat` generated from that source. The TypeScript input adapter and leanfran compiler/runtime are outside the Lean proof. The puzzle generator still uses its lightweight search when sampling boundary repairs.
+The browser's complete solver, puzzle acceptance check, and fallback hint call `solveFlat` generated from that source. The TypeScript input adapter and leanfran compiler/runtime are outside the Lean proof.
 
 Verify and regenerate the browser implementation with Lean 4.35.0 and leanfran 0.17.0:
 
@@ -35,7 +35,7 @@ If leanfran cannot locate the Lean toolchain, set `LEAN_SYSROOT` to your Lean in
 
 ## Puzzle generation
 
-The generator samples alternative placements and prefers boundary edits that rule out more of them while keeping every region connected. Every displayed puzzle passes the original Lean solver at its highest level and needs its Lv5 deduction while seven or more stars are still unknown. This applies to the generated and reserve puzzles. A background worker generates the next puzzle while a reserve board is available for immediate play.
+The generator uses a lightweight search to sample alternative placements and prefers boundary edits that rule out more of them while keeping every region connected. To accept a puzzle, the Lean-generated exhaustive solver must find exactly one solution and agree with the deduction solver. The deduction solver checks the required difficulty and provides the proof trace. Every displayed puzzle needs an Lv5 deduction while seven or more stars are still unknown. Both generated and reserve puzzles pass these checks. A background worker generates the next puzzle while a reserve board is available for immediate play.
 
 Run the reproducible generation audit with Node 22.18+ or Node 24:
 
