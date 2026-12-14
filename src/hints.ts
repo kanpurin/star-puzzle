@@ -6,6 +6,7 @@ import {
   formatCoordForLang,
   formatColLabel,
   formatRowLabel,
+  PAIR_HINT_STRINGS,
   UI_STRINGS,
   type Lang,
   type RelationKind,
@@ -20,6 +21,7 @@ export interface HintView {
   message: string;
   applyLabel: string;
   legend: string;
+  evidence?: string[];
 }
 
 function localizedRegionName(idx: number, lang: Lang): string | undefined {
@@ -129,6 +131,19 @@ export function describeHint(hint: HumanHint, regionGrid: number[][], lang: Lang
 
   if (hint.kind === "mistakeX") {
     return { level: null, legend: "", ...h.mistake(here) };
+  }
+  const extra = PAIR_HINT_STRINGS[lang];
+  if (hint.kind === "mistakeStar") {
+    return { level: null, legend: "", tag: "", message: extra.mistakeStar, applyLabel: extra.remove };
+  }
+  if (hint.kind === "regionPair") {
+    const [a, b] = hint.deduction.regions.map(idx => h.regionGroup(localizedRegionName(idx, lang), idx));
+    const evidence = hint.deduction.pairs.map(pair =>
+      pair.map(([row, column]) => formatCoordForLang(row, column, regionGrid.length, lang)).join(" ＋ "));
+    return {
+      level: null, legend: h.legendExclude, tag: extra.title, evidence,
+      message: extra.message(a, b, hint.deduction.pairs.length), applyLabel: extra.apply,
+    };
   }
 
   return describeAction(hint.action, regionGrid, here, lang, count);

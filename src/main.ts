@@ -2,7 +2,7 @@
 import './styles.css';
 import { PuzzlePool } from './puzzlePool.ts';
 import { LogicWorkerClient } from './logicClient.ts';
-import { getRegionMeta, type VerifiedPuzzle, type HumanHint } from './generator.ts';
+import { ENHANCED_HINT_LEVEL, EXCLUDED, PLACED, UNKNOWN, getRegionMeta, type VerifiedPuzzle, type HumanHint } from './generator.ts';
 import { describeHint, describeAction } from './hints.ts';
 import { STAR_UI as U } from './i18n.ts';
 
@@ -12,7 +12,7 @@ root.innerHTML = `<header><span class="brand">✦</span><h1>${U.title}</h1><span
 <div id="board" role="group" aria-label="${U.board}"></div><p id="status" role="status"></p>
 <div class="actions"><button id="hint">${U.hint}</button><button id="new" class="primary">${U.new}</button></div>
 <label class="option"><input type="checkbox" id="auto">${U.auto}</label>
-<section id="hintPanel" hidden><p id="hintText"></p><button id="apply">${U.apply}</button><button id="closeHint">${U.close}</button></section>
+<section id="hintPanel" hidden><p id="hintText"></p><details id="hintEvidence" hidden><summary>${U.hintEvidence}</summary><ul id="hintPairs"></ul></details><button id="apply">${U.apply}</button><button id="closeHint">${U.close}</button></section>
 <details><summary>${U.rules}</summary><p>${U.rulesText}</p><p>${U.controls}</p></details>
 <details id="proof"><summary>${U.proof}</summary><ol id="proofList"></ol></details>
 <footer>Based on <a href="https://github.com/conao3/lean-pekopuzzle">conao3/lean-pekopuzzle</a> · <a href="./LICENSE">Apache-2.0</a></footer>`;
@@ -162,10 +162,23 @@ el('hint').onclick=async()=>{
   if(!puzzle||loading||completed)return;
   clearTap();const token=revision, current=puzzle;
   el('hintPanel').hidden=false;el('hintText').textContent=U.searching;el('apply').hidden=true;
+  const evidence = el<HTMLDetailsElement>('hintEvidence');
+  evidence.hidden = true;
+  evidence.open = false;
   try {
-    const result=await logic.findHint(current.regionGrid,current.flatRegions,grid,current.solutionCols,current.maxLevelUsed);
+    const result=await logic.findHint(current.regionGrid,current.flatRegions,grid,current.solutionCols,ENHANCED_HINT_LEVEL);
     if(token!==revision)return;
-    hint=result;el('hintText').textContent=result?neutral(describeHint(result,current.regionGrid,'ja').message):U.noHint;
+    hint=result;
+    const description=result?describeHint(result,current.regionGrid,'ja'):null;
+    el('hintText').textContent=description?neutral(description.message):U.noHint;
+    el('apply').textContent=description?.applyLabel||U.apply;
+    const choices = (description?.evidence ?? []).map(pair => {
+      const item = document.createElement('li');
+      item.textContent = pair;
+      return item;
+    });
+    el('hintPairs').replaceChildren(...choices);
+    evidence.hidden = choices.length === 0;
     el('apply').hidden=!result;render();
   } catch {if(token===revision)el('hintText').textContent=U.error;}
 };
@@ -173,7 +186,9 @@ el('apply').onclick=()=>{
   if(!hint||loading||completed)return;
   clearTap();const selected=hint;save();
   for(const [r,c] of selected.targets) {
-    grid[r][c]=selected.kind==='mistakeX'?0:Number(selected.action.rule)===0?1:2;
+    if (selected.kind === 'mistakeX' || selected.kind === 'mistakeStar') grid[r][c] = UNKNOWN;
+    else if (selected.kind === 'deduction' && Number(selected.action.rule) === 0) grid[r][c] = PLACED;
+    else grid[r][c] = EXCLUDED;
     if(grid[r][c]===1)excludeAround(r,c);
   }
   render();

@@ -10,12 +10,14 @@ import {
 import { UI_STRINGS, type Lang } from "./i18n.ts";
 import { decodeBoardCode } from "./shareCode.ts";
 import { hardPuzzleScore, IDEAL_HARD_SCORE, needsTopDeductionEarly, profileTrace } from "./difficulty.ts";
+import { findPairDeduction, type PairDeduction } from "./pairDeduction.ts";
 
 export const SIZE = 9;
 
 export const UNKNOWN = 0;
 export const PLACED = 1;
 export const EXCLUDED = 2;
+export const ENHANCED_HINT_LEVEL = 6;
 
 export type Difficulty = "peko" | "easy" | "normal" | "hard" | "pekora";
 export const TOP_DIFFICULTY = "pekora" satisfies Difficulty;
@@ -103,7 +105,9 @@ export type HumanHint = {
   scopeCells: Cell[];
 } & (
   | { kind: "mistakeX"; action?: never }
+  | { kind: "mistakeStar"; action?: never }
   | { kind: "deduction"; action: Pekopuzzle_ApiAction }
+  | { kind: "regionPair"; deduction: PairDeduction; action?: never }
 );
 
 export interface LastPlayerMove {
@@ -209,6 +213,10 @@ export function findHumanHint(
   const n = regionGrid.length;
   for (let r = 0; r < n; r++) {
     const sc = solutionCols[r];
+    const wrongColumn = playerStateGrid[r].findIndex((mark, c) => mark === PLACED && c !== sc);
+    if (wrongColumn >= 0) {
+      return { kind: "mistakeStar", targets: [[r, wrongColumn]], premiseCells: [], scopeCells: [] };
+    }
     if (playerStateGrid[r][sc] === EXCLUDED) {
       return {
         kind: "mistakeX",
@@ -219,7 +227,17 @@ export function findHumanHint(
     }
   }
 
-  const batch = Pekopuzzle.findHintBatchFlat(n, maxLevel, flatRegions, playerStateGrid.flat());
+  const batch = Pekopuzzle.findHintBatchFlat(n, Math.min(maxLevel, 5), flatRegions, playerStateGrid.flat());
+  if (maxLevel >= ENHANCED_HINT_LEVEL && (!batch?.targets.length || Number(batch.action.level) >= 5)) {
+    const deduction = findPairDeduction(regionGrid, playerStateGrid);
+    if (deduction && (!batch?.targets.length || (deduction.pairs.length <= 4 && deduction.targets.length >= batch.targets.length))) {
+      const cells = new Map<string, Cell>();
+      for (const pair of deduction.pairs) {
+        for (const cell of pair) cells.set(cell.join(","), cell);
+      }
+      return { kind: "regionPair", deduction, targets: deduction.targets, premiseCells: [...cells.values()], scopeCells: [] };
+    }
+  }
   if (!batch) return null;
 
   const act = batch.action;

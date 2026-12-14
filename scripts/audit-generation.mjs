@@ -1,8 +1,12 @@
 import assert from 'node:assert/strict';
 import { Pekopuzzle } from '../src/_lean/Pekopuzzle/Api.ts';
-import { SIZE, findUpToTwoSolutions, generateUniqueCandidate } from '../src/generator.ts';
+import { ENHANCED_HINT_LEVEL, SIZE, findUpToTwoSolutions, generateUniqueCandidate } from '../src/generator.ts';
 import { decodeBoardCode, encodeBoardCode } from '../src/shareCode.ts';
 import { needsTopDeductionEarly } from '../src/difficulty.ts';
+import { solveWithRegionPairs } from '../src/extendedSolver.ts';
+import { findPairDeduction } from '../src/pairDeduction.ts';
+import { dispatchLogicRequest } from '../src/logicDispatch.ts';
+import { describeHint } from '../src/hints.ts';
 import { TOP_RESERVE_CODES } from '../src/topReserves.ts';
 
 const sampleSize = Number(process.argv[2] ?? 100);
@@ -48,38 +52,33 @@ function exactSolutions(regions) {
 assert.equal(exactSolutions(Array(SIZE * SIZE).fill(0)).length, 0);
 assert.equal(exactSolutions(Array.from({ length: SIZE * SIZE }, (_, i) => i % SIZE)).length, 2);
 
-function conflicts(a, b, regions) {
-  const ar = Math.floor(a / SIZE), br = Math.floor(b / SIZE);
-  const ac = a % SIZE, bc = b % SIZE;
-  return ar === br || ac === bc || regions[a] === regions[b]
-    || (Math.abs(ar - br) <= 1 && Math.abs(ac - bc) <= 1);
-}
-
-function findPairElimination(regions, state) {
-  const placed = new Set(regions.filter((_, cell) => state[cell] === 1));
-  const open = regions.map((_, cell) => cell).filter(cell => state[cell] === 0);
-  const groups = Array.from({ length: SIZE }, (_, r) => open.filter(cell => regions[cell] === r));
-  for (let a = 0; a < SIZE; a++) {
-    if (placed.has(a) || groups[a].length < 2) continue;
-    for (let b = a + 1; b < SIZE; b++) {
-      if (placed.has(b) || groups[b].length < 2 || groups[a].length * groups[b].length > 16) continue;
-      const pairs = groups[a].flatMap(p => groups[b].filter(q => !conflicts(p, q, regions)).map(q => [p, q]));
-      if (!pairs.length) continue;
-      const cells = open.filter(cell => regions[cell] !== a && regions[cell] !== b
-        && pairs.every(([p, q]) => conflicts(cell, p, regions) || conflicts(cell, q, regions)));
-      if (cells.length) return { regions: [a + 1, b + 1], compatiblePairs: pairs.length, cells };
-    }
-  }
-  return null;
-}
-
-function replayAction(state, action, exact) {
-  const cell = Number(action.targetRow) * SIZE + Number(action.targetCol);
-  const mark = Number(action.rule) === 0 ? 1 : 2;
+function replayMark(state, [r, c], mark, exact) {
+  const cell = r * SIZE + c;
   assert.equal(state[cell], 0, 'Each step must address an open cell');
   assert.equal(exact.includes(cell), mark === 1, 'Each step must preserve the enumerated answer');
   state[cell] = mark;
 }
+
+const groupRows = flat => Array.from({ length: SIZE }, (_, r) => flat.slice(r * SIZE, (r + 1) * SIZE));
+
+// Give two regions only the candidates from two known solutions, then check
+// deductions against every completion compatible with those visible marks.
+const columnRegions = Array.from({ length: SIZE * SIZE }, (_, i) => i % SIZE);
+let multiAnswerChecks = 0;
+for (let col = 0; col < SIZE - 1; col++) {
+  const pair = [placements[0], placements[placements.length - 1 - col]];
+  const marks = columnRegions.map((region, cell) =>
+    (region === col || region === col + 1) && !pair.some(solution => solution.includes(cell)) ? 2 : 0);
+  const compatible = placements.filter(solution => solution.every(cell => marks[cell] === 0));
+  assert(compatible.length >= 2);
+  const deduction = findPairDeduction(groupRows(columnRegions), groupRows(marks));
+  if (!deduction) continue;
+  multiAnswerChecks++;
+  for (const [r, c] of deduction.targets) {
+    assert(compatible.every(solution => !solution.includes(r * SIZE + c)));
+  }
+}
+assert(multiAnswerChecks > 0);
 
 assert.equal(new Set(TOP_RESERVE_CODES).size, TOP_RESERVE_CODES.length);
 for (const code of TOP_RESERVE_CODES) {
@@ -93,32 +92,44 @@ for (const code of TOP_RESERVE_CODES) {
   assert(five.solved && needsTopDeductionEarly(five.trace), `Reserve board ${code} must need Lv5 early`);
   assert.deepEqual(five.solution.map(Number), exact[0].map(cell => cell % SIZE));
   const state = Array(regions.length).fill(0);
-  for (const action of four.trace) replayAction(state, action, exact[0]);
+  for (const action of four.trace) {
+    replayMark(state, [Number(action.targetRow), Number(action.targetCol)], Number(action.rule) === 0 ? 1 : 2, exact[0]);
+  }
   const hint = Pekopuzzle.findHintFlat(SIZE, 5, regions, state);
   assert.equal(Number(hint?.level), 5, `No Lv5 hint at the bottleneck of reserve board ${code}`);
 }
 
-function tryPairSolver(regions, trace, exact) {
-  const state = Array(regions.length).fill(0);
-  for (const action of trace) replayAction(state, action, exact);
-  const first = findPairElimination(regions, state);
-  let pair = first;
+function auditPairSolver(grid, exact) {
+  const solutionCols = exact.map(cell => cell % SIZE);
+  const { solution, steps } = solveWithRegionPairs(grid);
+  if (solution) assert.deepEqual(solution, solutionCols);
+  const state = Array(SIZE * SIZE).fill(0);
+  let first = null;
   let pairSteps = 0;
-  while (pair) {
-    pairSteps++;
-    for (const cell of pair.cells) {
-      assert(!exact.includes(cell), 'Pair elimination must preserve the enumerated answer');
-      state[cell] = 2;
+  for (const step of steps) {
+    if (step.kind === 'regionPair') {
+      pairSteps++;
+      if (!first) {
+        first = step.deduction;
+        const request = { id: 1, kind: 'hint', regionGrid: grid, flatRegions: grid.flat(),
+          playerStateGrid: groupRows(state), solutionCols, maxLevel: ENHANCED_HINT_LEVEL };
+        const { hint } = dispatchLogicRequest(request);
+        assert.equal(hint?.kind, 'regionPair');
+        assert.deepEqual(hint.targets, first.targets);
+        assert.equal(describeHint(hint, grid, 'ja').evidence.length, first.pairs.length);
+
+        const [r, c] = first.targets[0];
+        request.playerStateGrid[r][c] = 1;
+        const wrong = dispatchLogicRequest(request).hint;
+        assert.equal(wrong?.kind, 'mistakeStar', 'Correct an incompatible player mark before deduction');
+      }
+      for (const target of step.deduction.targets) replayMark(state, target, 2, exact);
+    } else {
+      const mark = Number(step.action.rule) === 0 ? 1 : 2;
+      for (const target of step.targets) replayMark(state, target, mark, exact);
     }
-    while (!exact.every(cell => state[cell] === 1)) {
-      const hint = Pekopuzzle.findHintFlat(SIZE, 5, regions, state);
-      if (!hint) break;
-      replayAction(state, hint, exact);
-    }
-    if (exact.every(cell => state[cell] === 1)) return { first, pairSteps, solved: true };
-    pair = findPairElimination(regions, state);
   }
-  return { first, pairSteps, solved: false };
+  return { first, pairSteps, solved: solution !== null };
 }
 
 let sampled = 0;
@@ -148,21 +159,24 @@ for (let attempt = 0; attempt < sampleSize * 5 && sampled < sampleSize; attempt+
     rescuedAtFive++;
     continue;
   }
-  const experiment = tryPairSolver(regions, five.trace, exact[0]);
+  const experiment = auditPairSolver(grid, exact[0]);
   if (experiment.first) {
     pairAtFive++;
     if (experiment.solved) rescuedByPair++;
     if (stalledExamples.length < 5) {
       stalledExamples.push({
         board: encodeBoardCode(regions), movesBeforeStall: five.trace.length,
-        ...experiment.first, pairSteps: experiment.pairSteps, solved: experiment.solved,
+        regions: experiment.first.regions.map(id => id + 1),
+        compatiblePairs: experiment.first.pairs.length,
+        cells: experiment.first.targets,
+        pairSteps: experiment.pairSteps, solved: experiment.solved,
       });
     }
   }
 }
 assert.equal(sampled, sampleSize, 'Could not generate enough unique candidates');
 console.log(JSON.stringify({
-  topReservesVerified: TOP_RESERVE_CODES.length,
+  topReservesVerified: TOP_RESERVE_CODES.length, multiAnswerChecks,
   sampled, solvedAtFour, rescuedAtFive, stalledAtFive: sampled - solvedAtFour - rescuedAtFive,
   pairEliminationAtFive: pairAtFive, rescuedByPair, stalledExamples,
 }, null, 2));

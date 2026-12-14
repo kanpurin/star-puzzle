@@ -21,7 +21,9 @@ Run the reproducible generation audit with Node 22.18+ or Node 24:
 
     npm run audit:generation -- 100 52291
 
-The audit independently enumerates all 47,622 non-touching row and column placements, checks unique candidates against that enumeration, and tries an experimental two-region deduction on boards that stall. The experimental rule runs only in the audit.
+The solver can resume a stalled Lv5 trace by enumerating the compatible ways to put one star in each of two regions. If every pair rules out a cell, the solver marks that cell and resumes ordinary deductions. The same rule is available in the game's hints, with the actual pairs shown on request.
+
+The audit independently enumerates all 47,622 non-touching row and column placements and checks the new solver and hint steps against that enumeration. The two-region rule is implemented and checked in TypeScript. The Lean formal verification still covers the original deductions and the solver used to accept generated puzzles.
 
 ## GitHub Pages
 

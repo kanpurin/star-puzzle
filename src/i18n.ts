@@ -846,9 +846,28 @@ export const UI_STRINGS: Record<Lang, UiStrings> = {
 
 
 // Added: Japanese strings for the simplified star interface.
+export const PAIR_HINT_STRINGS = {
+  ja: {
+    mistakeStar: '赤枠の星を外してから、もう一度考えてみましょう。',
+    title: '2色の組み合わせ',
+    message: (a: string, b: string, count: number) =>
+      `${a}と${b}の星の組み合わせは${count}通りです。どの組み合わせでも、赤枠のマスと同時に星を置けないので、赤枠は×です。`,
+    apply: '赤枠に×を付ける',
+    remove: '星を外す',
+  },
+  en: {
+    mistakeStar: 'Remove the highlighted star and try again.',
+    title: 'Two-region combinations',
+    message: (a: string, b: string, count: number) =>
+      `There are ${count} ways to place one star in each of ${a} and ${b}. Every pair conflicts with each red cell, so those cells must be empty.`,
+    apply: 'Mark the red cells',
+    remove: 'Remove star',
+  },
+};
+
 export const STAR_UI = {
   title: 'ほしのパズル', hard: '最難関 Lv5', intro: '色ごとに1つ、縦と横に1つ。星同士は隣り合わない。',
-  undo: '1手戻す', reset: 'やり直す', board: 'パズル盤面', hint: 'ヒント', new: '新しい問題',
+  undo: '1手戻す', reset: 'やり直す', board: 'パズル盤面', hint: 'ヒント', hintEvidence: '星を置ける組み合わせ', new: '新しい問題',
   auto: '星を置いたら周囲を自動で×にする', apply: 'ヒントを反映', close: '閉じる', rules: '遊び方',
   rulesText: '各行、各列、各色に星を1つずつ置きます。星同士は斜めも含めて隣り合いません。間違えてもライフは減りません。星を9つ正しく置くとクリアです。',
   controls: 'タップで×、ダブルタップか右クリックで星。ドラッグでまとめて×。',
