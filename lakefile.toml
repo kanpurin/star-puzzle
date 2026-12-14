@@ -1,0 +1,5 @@
+name = "star-exact"
+defaultTargets = ["StarExact"]
+
+[[lean_lib]]
+name = "StarExact"

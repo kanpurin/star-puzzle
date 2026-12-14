@@ -17,9 +17,21 @@ Changes: replaced the character theme with stars; fixed difficulty to hard; rebu
 
 Open `solver.html` and enter one line per row, using the same label for cells in the same region. A square board of side length N must have exactly N region labels. The solver reports no solution, a unique solution, or two example solutions when there is more than one.
 
-The complete search chooses one column per row. It rejects only choices forbidden by the column, region, adjacency or supplied mark constraints. Every valid placement therefore has a branch. The solver must exhaust the search to establish uniqueness, and can stop immediately on finding a second solution. Larger boards may take longer to check and the page allows the user to cancel. This search is implemented in TypeScript.
+The complete search chooses one column per row. It rejects only choices forbidden by the column, region, adjacency or supplied mark constraints. Every valid placement therefore has a branch. The solver must exhaust the search to establish uniqueness, and can stop immediately on finding a second solution. Larger boards may take longer to check and the page allows the user to cancel.
 
-    npm run audit:exact
+`StarExact.lean` defines the executable search and proves `solveFlat_of_unique` for arbitrary board sizes and allowed-cell masks. The stronger `solve_singleton_iff` also proves that returning exactly one placement implies it is the unique valid answer. `Valid` requires one permitted cell per row and pairwise compatibility. On a normalized board, distinct columns and regions among N stars imply exactly one star in each column and region.
+
+The browser's complete solver and the game's fallback hint call `solveFlat` generated from that source. The TypeScript input adapter and leanfran compiler/runtime are outside the Lean proof. The puzzle generator still uses its lightweight search when sampling boundary repairs.
+
+Verify and regenerate the browser implementation with Lean 4.35.0 and leanfran 0.17.0:
+
+```sh
+lake build
+leanfran --lang typescript module generate --module-name StarExact --roots StarExact.solveFlat --search-path .lake/build/lib/lean --output-file src/_lean/StarExact.ts --output text
+npm run audit:exact
+```
+
+If leanfran cannot locate the Lean toolchain, set `LEAN_SYSROOT` to your Lean installation directory (`lean --print-prefix`).
 
 ## Puzzle generation
 

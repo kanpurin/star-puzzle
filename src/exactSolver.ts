@@ -1,3 +1,5 @@
+import { solveFlat } from './_lean/StarExact.ts';
+
 export const UNKNOWN = 0;
 export const PLACED = 1;
 export const EXCLUDED = 2;
@@ -9,7 +11,7 @@ export type ExactResult =
   | { kind: 'unique'; solution: number[] }
   | { kind: 'multiple'; solutions: [number[], number[]] };
 
-/** Enumerate up to `limit` solutions on a square board with normalized region IDs. */
+/** Fast sampler for the puzzle generator's boundary repair. */
 export function findSolutions(regions: Board, limit: number, marks?: Board): number[][] {
   const n = regions.length;
   const columns = Array<number>(n).fill(-1);
@@ -61,18 +63,23 @@ export function findSolutions(regions: Board, limit: number, marks?: Board): num
 
 export function solveExact(regions: Board, marks?: Board): ExactResult {
   const n = regions.length;
-  const ids = new Set(regions.flat());
-  if (!n || regions.some(row => row.length !== n) || ids.size !== n
+  const flat = regions.flat();
+  const ids = new Set(flat);
+  if (!n || flat.length !== n * n || regions.some(row => row.length !== n) || ids.size !== n
     || [...ids].some(id => !Number.isInteger(id) || id < 0 || id >= n)) {
     throw new RangeError('Expected a square board with one region ID from 0 to size - 1 per cell');
   }
-  if (marks && (marks.length !== n || marks.some(row => row.length !== n
+  if (marks && (marks.length !== n || marks.flat().length !== n * n || marks.some(row => row.length !== n
     || row.some(mark => mark !== UNKNOWN && mark !== PLACED && mark !== EXCLUDED)))) {
     throw new RangeError('Marks must have the same dimensions and contain only 0, 1 or 2');
   }
 
-  const [first, second] = findSolutions(regions, 2, marks);
+  const allowed = marks ? marks.flatMap(row => {
+    const fixed = row.filter(mark => mark === PLACED).length;
+    return row.map(mark => fixed === 0 ? mark !== EXCLUDED : fixed === 1 && mark === PLACED);
+  }) : Array<boolean>(n * n).fill(true);
+  const [first, second] = solveFlat(n, flat, allowed);
   if (!first) return { kind: 'none' };
-  if (!second) return { kind: 'unique', solution: first };
-  return { kind: 'multiple', solutions: [first, second] };
+  if (!second) return { kind: 'unique', solution: first.map(Number) };
+  return { kind: 'multiple', solutions: [first.map(Number), second.map(Number)] };
 }
