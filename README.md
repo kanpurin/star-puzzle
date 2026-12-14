@@ -35,7 +35,9 @@ If leanfran cannot locate the Lean toolchain, set `LEAN_SYSROOT` to your Lean in
 
 ## Puzzle generation
 
-The generator uses a lightweight search to sample alternative placements and prefers boundary edits that rule out more of them while keeping every region connected. To accept a puzzle, the Lean-generated exhaustive solver must find exactly one solution and agree with the deduction solver. The deduction solver checks the required difficulty and provides the proof trace. Every displayed puzzle needs an Lv5 deduction while seven or more stars are still unknown. Both generated and reserve puzzles pass these checks. A background worker generates the next puzzle while a reserve board is available for immediate play.
+The generator uses a lightweight search to sample alternative placements and prefers boundary edits that rule out more of them while keeping every region connected. To accept a puzzle, the Lean-generated exhaustive solver must find exactly one solution and agree with the deduction solver. The deduction solver checks the required difficulty and provides the proof trace.
+
+Every displayed puzzle needs its first Lv5 deduction while seven or more stars are still unknown. It must then need another Lv5 deduction with different premises or constraints after at least 41 cells are settled and at least one more star has been placed. Several exclusions from the same argument count as one deduction. Both generated and reserve puzzles pass these checks. The background worker tries both boundary variants and fresh layouts, while the verified reserves are available immediately.
 
 Run the reproducible generation audit with Node 22.18+ or Node 24:
 

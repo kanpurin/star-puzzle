@@ -9,9 +9,10 @@ import {
 } from "./_lean/Pekopuzzle/Api.ts";
 import { UI_STRINGS, type Lang } from "./i18n.ts";
 import { decodeBoardCode } from "./shareCode.ts";
-import { hardPuzzleScore, IDEAL_HARD_SCORE, needsTopDeductionEarly, profileTrace } from "./difficulty.ts";
+import { hardPuzzleScore, IDEAL_HARD_SCORE, meetsTopDifficulty, profileTrace } from "./difficulty.ts";
 import { findPairDeduction, type PairDeduction } from "./pairDeduction.ts";
 import { EXCLUDED, findSolutions, PLACED, solveExact, UNKNOWN } from "./exactSolver.ts";
+import { TOP_RESERVE_CODES } from "./topReserves.ts";
 
 export const SIZE = 9;
 
@@ -653,9 +654,10 @@ export function computeClearBonus(
   return { total, parts };
 }
 
-function verifyPuzzle(flatRegions: number[], maxLevel: number): VerifiedPuzzle | null {
+function verifyPuzzle(flatRegions: number[], maxLevel: number, mustMeetTopDifficulty = false): VerifiedPuzzle | null {
   const solved = Pekopuzzle.solveFlat(SIZE, maxLevel, flatRegions);
   if (!solved.solved) return null;
+  if (mustMeetTopDifficulty && !meetsTopDifficulty(solved.trace)) return null;
 
   const regionGrid = Array.from({ length: SIZE }, (_, r) => flatRegions.slice(r * SIZE, (r + 1) * SIZE));
   const exact = solveExact(regionGrid);
@@ -688,20 +690,57 @@ export function generateCandidate(difficulty: Difficulty): number[][] | null {
   return repairTowardUnique(regionGrid, solCols) ? regionGrid : null;
 }
 
-export function generateVerifiedPuzzle(difficulty: Difficulty = "normal"): VerifiedPuzzle {
+// Start most top-tier attempts near a known hard board, while still trying fresh layouts.
+function varyTopCandidate(): number[][] | null {
+  const code = TOP_RESERVE_CODES[Math.floor(Math.random() * TOP_RESERVE_CODES.length)];
+  const flat = decodeBoardCode(code);
+  if (!flat) return null;
+  const grid = Array.from({ length: SIZE }, (_, r) => flat.slice(r * SIZE, (r + 1) * SIZE));
+  const [stars] = findSolutions(grid, 1);
+  if (!stars) return null;
+  const cells = Array.from({ length: SIZE * SIZE }, (_, i) => i);
+  const edited = new Set<number>();
+  const edits = 2 + Math.floor(Math.random() * 3);
+  for (let edit = 0; edit < edits; edit++) {
+    for (const index of shuffle(cells)) {
+      const r = Math.floor(index / SIZE);
+      const c = index % SIZE;
+      if (edited.has(index) || stars[r] === c) continue;
+      const from = grid[r][c];
+      const neighbors = new Set([grid[r - 1]?.[c], grid[r + 1]?.[c], grid[r][c - 1], grid[r][c + 1]]);
+      for (const to of shuffle([...neighbors])) {
+        if (to === undefined || to === from) continue;
+        grid[r][c] = to;
+        if (!isRegionConnected(grid, from)) {
+          grid[r][c] = from;
+          continue;
+        }
+        edited.add(index);
+        break;
+      }
+      if (edited.has(index)) break;
+    }
+    if (edited.size !== edit + 1) return null;
+  }
+  return grid;
+}
+
+export function generateVerifiedPuzzle(difficulty?: Difficulty): VerifiedPuzzle;
+export function generateVerifiedPuzzle(difficulty: Difficulty, attemptLimit: number): VerifiedPuzzle | null;
+export function generateVerifiedPuzzle(difficulty: Difficulty = "normal", attemptLimit = Infinity): VerifiedPuzzle | null {
   const cfg = DIFFICULTY_CONFIG[difficulty] ?? DIFFICULTY_CONFIG.normal;
   let best: VerifiedPuzzle | null = null;
   let bestScore = -Infinity;
   // Once there is a valid board, limit extra work even when ideal boards are rare.
   let remainingAttempts = 12;
-  while (!best || remainingAttempts-- > 0) {
-    const regionGrid = generateCandidate(difficulty);
+  for (let attempt = 0; attempt < attemptLimit && (!best || remainingAttempts-- > 0); attempt++) {
+    const regionGrid = difficulty === TOP_DIFFICULTY && attempt % 5 !== 4
+      ? varyTopCandidate() : generateCandidate(difficulty);
     if (!regionGrid) continue;
     const flatRegions = regionGrid.flat();
     if (cfg.minLevel >= 4 && !Pekopuzzle.mayRequireHallFlat(SIZE, cfg.minLevel, flatRegions)) continue;
-    const puzzle = verifyPuzzle(flatRegions, cfg.maxLevel);
+    const puzzle = verifyPuzzle(flatRegions, cfg.maxLevel, difficulty === TOP_DIFFICULTY);
     if (!puzzle || puzzle.maxLevelUsed < cfg.minLevel) continue;
-    if (difficulty === TOP_DIFFICULTY && !needsTopDeductionEarly(puzzle.trace)) continue;
     if (difficulty !== "hard") return puzzle;
 
     const score = hardPuzzleScore(profileTrace(puzzle.trace));
@@ -711,7 +750,7 @@ export function generateVerifiedPuzzle(difficulty: Difficulty = "normal"): Verif
       best = puzzle;
     }
   }
-  return best!;
+  return best;
 }
 
 export function difficultyFromMaxLevel(maxLevelUsed: number): Difficulty {

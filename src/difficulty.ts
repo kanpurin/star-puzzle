@@ -41,12 +41,30 @@ export function hardPuzzleScore(profile: ReturnType<typeof profileTrace>): numbe
 
 export const IDEAL_HARD_SCORE = 20;
 
-// A hard breakthrough must arrive while at least seven stars are undecided.
-export function needsTopDeductionEarly(trace: readonly Pekopuzzle_ApiAction[]): boolean {
+export function topBreakthroughs(trace: readonly Pekopuzzle_ApiAction[]) {
+  const firstByReason = new Map<string, { placed: number; settled: number; resumed: boolean }>();
+  const settled = new Set<string>();
   let placed = 0;
+  let previousTop: number | undefined;
   for (const action of trace) {
-    if (Number(action.level) === 5) return placed <= 2;
-    if (Number(action.rule) === 0) placed++;
+    if (Number(action.level) === 5) {
+      const reason = deductionReason(action);
+      if (!firstByReason.has(reason)) {
+        firstByReason.set(reason, { placed, settled: settled.size,
+          resumed: previousTop !== undefined && settled.size > previousTop + 1 });
+      }
+      previousTop = settled.size;
+    }
+    const target = `${action.targetRow},${action.targetCol}`;
+    if (Number(action.rule) === 0 && !settled.has(target)) placed++;
+    settled.add(target);
   }
-  return false;
+  return [...firstByReason.values()];
+}
+
+export function meetsTopDifficulty(trace: readonly Pekopuzzle_ApiAction[]): boolean {
+  const [opening, ...later] = topBreakthroughs(trace);
+  // At least half the 9×9 grid is known and a star was placed between the breakthroughs.
+  return opening !== undefined && opening.placed <= 2
+    && later.some(next => next.resumed && next.settled >= 41 && next.placed > opening.placed);
 }

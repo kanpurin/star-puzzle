@@ -1,5 +1,5 @@
 // Modified: the game serves only the highest solver tier, including fallback boards.
-import { needsTopDeductionEarly } from './difficulty.ts';
+import { meetsTopDifficulty } from './difficulty.ts';
 import { loadSharedPuzzle, TOP_DIFFICULTY, type VerifiedPuzzle } from './generator.ts';
 import { encodeBoardCode } from './shareCode.ts';
 import { TOP_RESERVE_CODES } from './topReserves.ts';
@@ -15,9 +15,10 @@ export class PuzzlePool {
   constructor() {
     try {
       this.worker = new Worker(new URL('./puzzleWorker.ts', import.meta.url), { type: 'module' });
-      this.worker.addEventListener('message', ({ data }: MessageEvent<VerifiedPuzzle>) => {
+      this.worker.addEventListener('message', ({ data }: MessageEvent<VerifiedPuzzle | null>) => {
         this.generating = false;
-        if (data.difficulty !== TOP_DIFFICULTY || !needsTopDeductionEarly(data.trace)) {
+        if (data === null) return;
+        if (data.difficulty !== TOP_DIFFICULTY || !meetsTopDifficulty(data.trace)) {
           this.stopWorker();
           return;
         }
@@ -45,7 +46,7 @@ export class PuzzlePool {
       if (cached) return cached;
 
       const puzzle = loadSharedPuzzle(code);
-      if (puzzle?.difficulty === TOP_DIFFICULTY && needsTopDeductionEarly(puzzle.trace)) {
+      if (puzzle?.difficulty === TOP_DIFFICULTY && meetsTopDifficulty(puzzle.trace)) {
         this.verifiedReserves.set(code, puzzle);
         return puzzle;
       }

@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { Pekopuzzle } from '../src/_lean/Pekopuzzle/Api.ts';
 import { ENHANCED_HINT_LEVEL, SIZE, findUpToTwoSolutions, generateCandidate, loadSharedPuzzle } from '../src/generator.ts';
 import { decodeBoardCode, encodeBoardCode } from '../src/shareCode.ts';
-import { needsTopDeductionEarly } from '../src/difficulty.ts';
+import { meetsTopDifficulty, topBreakthroughs } from '../src/difficulty.ts';
 import { solveWithRegionPairs } from '../src/extendedSolver.ts';
 import { findPairDeduction } from '../src/pairDeduction.ts';
 import { dispatchLogicRequest } from '../src/logicDispatch.ts';
@@ -81,6 +81,9 @@ for (let col = 0; col < SIZE - 1; col++) {
 assert(multiAnswerChecks > 0);
 
 assert.equal(new Set(TOP_RESERVE_CODES).size, TOP_RESERVE_CODES.length);
+const oldReserve = loadSharedPuzzle('AKUHQRMAuQFDfSzIB-NUyTiPFZomNtG2gabfM8CZm20f');
+assert(oldReserve?.maxLevelUsed === 5 && topBreakthroughs(oldReserve.trace).length === 1);
+assert(!meetsTopDifficulty(oldReserve.trace), 'A single Lv5 deduction must not qualify');
 for (const code of TOP_RESERVE_CODES) {
   const regions = decodeBoardCode(code);
   assert(regions, `Invalid reserve board ${code}`);
@@ -89,7 +92,10 @@ for (const code of TOP_RESERVE_CODES) {
   const four = Pekopuzzle.solveFlat(SIZE, 4, regions);
   assert(!four.solved, `Lv4 unexpectedly solved reserve board ${code}`);
   const puzzle = loadSharedPuzzle(code);
-  assert(puzzle?.maxLevelUsed === 5 && needsTopDeductionEarly(puzzle.trace), `Reserve board ${code} must need Lv5 early`);
+  assert(puzzle?.maxLevelUsed === 5 && meetsTopDifficulty(puzzle.trace),
+    `Reserve board ${code} must need distinct early and late Lv5 deductions`);
+  const [early, ...later] = topBreakthroughs(puzzle.trace);
+  assert(early.placed <= 2 && later.some(step => step.resumed && step.settled >= 41 && step.placed > early.placed));
   assert.deepEqual(puzzle.solutionCols, exact[0].map(cell => cell % SIZE));
   const state = Array(regions.length).fill(0);
   for (const action of four.trace) {
