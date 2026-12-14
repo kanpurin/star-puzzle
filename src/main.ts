@@ -135,16 +135,27 @@ board.addEventListener('pointerup',e=>{
 board.addEventListener('pointercancel',()=>{drag=null;clearTap();});
 board.addEventListener('lostpointercapture',()=>{drag=null;});
 window.addEventListener('blur',()=>{drag=null;clearTap();});
-async function newPuzzle() {
+function newPuzzle() {
   if(loading)return;
   loading=true;clearTap();invalidate();render();el('status').textContent=U.loading;
   el<HTMLButtonElement>('new').disabled=true;
-  try {puzzle=await pool.take('hard');el<HTMLDetailsElement>('proof').open=false;reset();buildBoard();render();}
-  catch {el('status').textContent=U.error;}
-  finally {loading=false;el<HTMLButtonElement>('new').disabled=false;render();}
+  let failed = false;
+  try {
+    puzzle = pool.take();
+    el<HTMLDetailsElement>('proof').open = false;
+    reset();
+    buildBoard();
+  } catch {
+    failed = true;
+  } finally {
+    loading = false;
+    el<HTMLButtonElement>('new').disabled = false;
+  }
+  render();
+  if (failed) el('status').textContent = U.error;
 }
 function reset() {grid=Array.from({length:9},()=>Array(9).fill(0));history=[];completed=false;clearTap();invalidate();}
-el('new').onclick=()=>{if(!grid.flat().some(Boolean)||completed||confirm(U.confirmNew))void newPuzzle();};
+el('new').onclick=()=>{if(!grid.flat().some(Boolean)||completed||confirm(U.confirmNew))newPuzzle();};
 el('reset').onclick=()=>{if(confirm(U.confirmReset)){reset();render();}};
 el('undo').onclick=()=>{const previous=history.pop();if(previous){grid=previous;clearTap();invalidate();render();}};
 el('hint').onclick=async()=>{
@@ -152,7 +163,7 @@ el('hint').onclick=async()=>{
   clearTap();const token=revision, current=puzzle;
   el('hintPanel').hidden=false;el('hintText').textContent=U.searching;el('apply').hidden=true;
   try {
-    const result=await logic.findHint(current.regionGrid,current.flatRegions,grid,current.solutionCols,4);
+    const result=await logic.findHint(current.regionGrid,current.flatRegions,grid,current.solutionCols,current.maxLevelUsed);
     if(token!==revision)return;
     hint=result;el('hintText').textContent=result?neutral(describeHint(result,current.regionGrid,'ja').message):U.noHint;
     el('apply').hidden=!result;render();
@@ -174,4 +185,4 @@ el('proof').addEventListener('toggle',()=>{
   for(const action of puzzle.trace){const item=document.createElement('li');item.textContent=neutral(describeAction(action,puzzle.regionGrid,undefined,'ja').message);list.append(item);}
 });
 document.addEventListener('keydown',e=>{if(e.key.toLowerCase()==='z'&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&!e.repeat)el('undo').click();});
-void newPuzzle();
+newPuzzle();

@@ -15,7 +15,7 @@ Changes: replaced the character theme with stars; fixed difficulty to hard; rebu
 
 ## Puzzle generation
 
-The generator samples alternative placements and prefers boundary edits that rule out more of them while keeping every region connected. Every displayed puzzle still passes the original Lean deduction engine. The hard board selector counts distinct deduction reasons, favors an accessible opening and looks for advanced deductions before the endgame. It starts with a curated hard board while the worker generates the next one.
+The generator samples alternative placements and prefers boundary edits that rule out more of them while keeping every region connected. Every displayed puzzle passes the original Lean solver at its highest level and needs its Lv5 deduction while seven or more stars are still unknown. This applies to the generated and reserve puzzles. A background worker generates the next puzzle while a reserve board is available for immediate play.
 
 Run the reproducible generation audit with Node 22.18+ or Node 24:
 

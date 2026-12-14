@@ -40,3 +40,13 @@ export function hardPuzzleScore(profile: ReturnType<typeof profileTrace>): numbe
 }
 
 export const IDEAL_HARD_SCORE = 20;
+
+// A hard breakthrough must arrive while at least seven stars are undecided.
+export function needsTopDeductionEarly(trace: readonly Pekopuzzle_ApiAction[]): boolean {
+  let placed = 0;
+  for (const action of trace) {
+    if (Number(action.level) === 5) return placed <= 2;
+    if (Number(action.rule) === 0) placed++;
+  }
+  return false;
+}

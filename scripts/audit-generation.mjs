@@ -1,7 +1,9 @@
 import assert from 'node:assert/strict';
 import { Pekopuzzle } from '../src/_lean/Pekopuzzle/Api.ts';
 import { SIZE, findUpToTwoSolutions, generateUniqueCandidate } from '../src/generator.ts';
-import { encodeBoardCode } from '../src/shareCode.ts';
+import { decodeBoardCode, encodeBoardCode } from '../src/shareCode.ts';
+import { needsTopDeductionEarly } from '../src/difficulty.ts';
+import { TOP_RESERVE_CODES } from '../src/topReserves.ts';
 
 const sampleSize = Number(process.argv[2] ?? 100);
 let seed = Number(process.argv[3] ?? 52291);
@@ -79,6 +81,23 @@ function replayAction(state, action, exact) {
   state[cell] = mark;
 }
 
+assert.equal(new Set(TOP_RESERVE_CODES).size, TOP_RESERVE_CODES.length);
+for (const code of TOP_RESERVE_CODES) {
+  const regions = decodeBoardCode(code);
+  assert(regions, `Invalid reserve board ${code}`);
+  const exact = exactSolutions(regions);
+  assert.equal(exact.length, 1, `Reserve board ${code} must have one solution`);
+  const four = Pekopuzzle.solveFlat(SIZE, 4, regions);
+  assert(!four.solved, `Lv4 unexpectedly solved reserve board ${code}`);
+  const five = Pekopuzzle.solveFlat(SIZE, 5, regions);
+  assert(five.solved && needsTopDeductionEarly(five.trace), `Reserve board ${code} must need Lv5 early`);
+  assert.deepEqual(five.solution.map(Number), exact[0].map(cell => cell % SIZE));
+  const state = Array(regions.length).fill(0);
+  for (const action of four.trace) replayAction(state, action, exact[0]);
+  const hint = Pekopuzzle.findHintFlat(SIZE, 5, regions, state);
+  assert.equal(Number(hint?.level), 5, `No Lv5 hint at the bottleneck of reserve board ${code}`);
+}
+
 function tryPairSolver(regions, trace, exact) {
   const state = Array(regions.length).fill(0);
   for (const action of trace) replayAction(state, action, exact);
@@ -143,6 +162,7 @@ for (let attempt = 0; attempt < sampleSize * 5 && sampled < sampleSize; attempt+
 }
 assert.equal(sampled, sampleSize, 'Could not generate enough unique candidates');
 console.log(JSON.stringify({
+  topReservesVerified: TOP_RESERVE_CODES.length,
   sampled, solvedAtFour, rescuedAtFive, stalledAtFive: sampled - solvedAtFour - rescuedAtFive,
   pairEliminationAtFive: pairAtFive, rescuedByPair, stalledExamples,
 }, null, 2));

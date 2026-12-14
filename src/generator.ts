@@ -9,7 +9,7 @@ import {
 } from "./_lean/Pekopuzzle/Api.ts";
 import { UI_STRINGS, type Lang } from "./i18n.ts";
 import { decodeBoardCode } from "./shareCode.ts";
-import { hardPuzzleScore, IDEAL_HARD_SCORE, profileTrace } from "./difficulty.ts";
+import { hardPuzzleScore, IDEAL_HARD_SCORE, needsTopDeductionEarly, profileTrace } from "./difficulty.ts";
 
 export const SIZE = 9;
 
@@ -18,6 +18,7 @@ export const PLACED = 1;
 export const EXCLUDED = 2;
 
 export type Difficulty = "peko" | "easy" | "normal" | "hard" | "pekora";
+export const TOP_DIFFICULTY = "pekora" satisfies Difficulty;
 
 export interface RegionMeta {
   id: number;
@@ -700,6 +701,7 @@ export function generateVerifiedPuzzle(difficulty: Difficulty = "normal"): Verif
     if (cfg.minLevel >= 4 && !Pekopuzzle.mayRequireHallFlat(SIZE, cfg.minLevel, flatRegions)) continue;
     const puzzle = verifyPuzzle(flatRegions, cfg.maxLevel);
     if (!puzzle || puzzle.maxLevelUsed < cfg.minLevel) continue;
+    if (difficulty === TOP_DIFFICULTY && !needsTopDeductionEarly(puzzle.trace)) continue;
     if (difficulty !== "hard") return puzzle;
 
     const score = hardPuzzleScore(profileTrace(puzzle.trace));

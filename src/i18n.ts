@@ -847,7 +847,7 @@ export const UI_STRINGS: Record<Lang, UiStrings> = {
 
 // Added: Japanese strings for the simplified star interface.
 export const STAR_UI = {
-  title: 'ほしのパズル', hard: '難しい', intro: '色ごとに1つ、縦と横に1つ。星同士は隣り合わない。',
+  title: 'ほしのパズル', hard: '最難関 Lv5', intro: '色ごとに1つ、縦と横に1つ。星同士は隣り合わない。',
   undo: '1手戻す', reset: 'やり直す', board: 'パズル盤面', hint: 'ヒント', new: '新しい問題',
   auto: '星を置いたら周囲を自動で×にする', apply: 'ヒントを反映', close: '閉じる', rules: '遊び方',
   rulesText: '各行、各列、各色に星を1つずつ置きます。星同士は斜めも含めて隣り合いません。間違えてもライフは減りません。星を9つ正しく置くとクリアです。',
