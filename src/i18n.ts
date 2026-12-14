@@ -854,6 +854,8 @@ export const PAIR_HINT_STRINGS = {
       `${a}と${b}の星の組み合わせは${count}通りです。どの組み合わせでも、赤枠のマスと同時に星を置けないので、赤枠は×です。`,
     apply: '赤枠に×を付ける',
     remove: '星を外す',
+    exact: (coord: string) => `${coord}を×にした場合も含めて全候補を調べると、ルールを満たす配置はこのマスに星を置く場合だけです。`,
+    place: '星を置く',
   },
   en: {
     mistakeStar: 'Remove the highlighted star and try again.',
@@ -862,6 +864,8 @@ export const PAIR_HINT_STRINGS = {
       `There are ${count} ways to place one star in each of ${a} and ${b}. Every pair conflicts with each red cell, so those cells must be empty.`,
     apply: 'Mark the red cells',
     remove: 'Remove star',
+    exact: (coord: string) => `Every valid completion puts a star at ${coord}. Searching with that cell excluded yields no solution.`,
+    place: 'Place star',
   },
 };
 

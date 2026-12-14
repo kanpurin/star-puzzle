@@ -15,7 +15,7 @@ root.innerHTML = `<header><span class="brand">✦</span><h1>${U.title}</h1><span
 <section id="hintPanel" hidden><p id="hintText"></p><details id="hintEvidence" hidden><summary>${U.hintEvidence}</summary><ul id="hintPairs"></ul></details><button id="apply">${U.apply}</button><button id="closeHint">${U.close}</button></section>
 <details><summary>${U.rules}</summary><p>${U.rulesText}</p><p>${U.controls}</p></details>
 <details id="proof"><summary>${U.proof}</summary><ol id="proofList"></ol></details>
-<footer>Based on <a href="https://github.com/conao3/lean-pekopuzzle">conao3/lean-pekopuzzle</a> · <a href="./LICENSE">Apache-2.0</a></footer>`;
+<footer><a href="./solver.html">盤面を入力して解く</a> · Based on <a href="https://github.com/conao3/lean-pekopuzzle">conao3/lean-pekopuzzle</a> · <a href="./LICENSE">Apache-2.0</a></footer>`;
 const el = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
 const board = el('board');
 const pool = new PuzzlePool();
@@ -187,7 +187,7 @@ el('apply').onclick=()=>{
   clearTap();const selected=hint;save();
   for(const [r,c] of selected.targets) {
     if (selected.kind === 'mistakeX' || selected.kind === 'mistakeStar') grid[r][c] = UNKNOWN;
-    else if (selected.kind === 'deduction' && Number(selected.action.rule) === 0) grid[r][c] = PLACED;
+    else if (selected.kind === 'exactPlacement' || (selected.kind === 'deduction' && Number(selected.action.rule) === 0)) grid[r][c] = PLACED;
     else grid[r][c] = EXCLUDED;
     if(grid[r][c]===1)excludeAround(r,c);
   }

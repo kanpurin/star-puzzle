@@ -13,6 +13,14 @@ Changes: replaced the character theme with stars; fixed difficulty to hard; rebu
 
     npm run build
 
+## Solve a custom board
+
+Open `solver.html` and enter one line per row, using the same label for cells in the same region. A square board of side length N must have exactly N region labels. The solver reports no solution, a unique solution, or two example solutions when there is more than one.
+
+The complete search chooses one column per row. It rejects only choices forbidden by the column, region, adjacency or supplied mark constraints. Every valid placement therefore has a branch. The solver must exhaust the search to establish uniqueness, and can stop immediately on finding a second solution. Larger boards may take longer to check and the page allows the user to cancel. This search is implemented in TypeScript.
+
+    npm run audit:exact
+
 ## Puzzle generation
 
 The generator samples alternative placements and prefers boundary edits that rule out more of them while keeping every region connected. Every displayed puzzle passes the original Lean solver at its highest level and needs its Lv5 deduction while seven or more stars are still unknown. This applies to the generated and reserve puzzles. A background worker generates the next puzzle while a reserve board is available for immediate play.
@@ -21,7 +29,7 @@ Run the reproducible generation audit with Node 22.18+ or Node 24:
 
     npm run audit:generation -- 100 52291
 
-The solver can resume a stalled Lv5 trace by enumerating the compatible ways to put one star in each of two regions. If every pair rules out a cell, the solver marks that cell and resumes ordinary deductions. The same rule is available in the game's hints, with the actual pairs shown on request.
+The solver can resume a stalled Lv5 trace by enumerating the compatible ways to put one star in each of two regions. If every pair rules out a cell, the solver marks that cell and resumes ordinary deductions. The same rule is available in the game's hints, with the actual pairs shown on request. When the game cannot find a deduction, complete search can supply a single forced placement.
 
 The audit independently enumerates all 47,622 non-touching row and column placements and checks the new solver and hint steps against that enumeration. The two-region rule is implemented and checked in TypeScript. The Lean formal verification still covers the original deductions and the solver used to accept generated puzzles.
 

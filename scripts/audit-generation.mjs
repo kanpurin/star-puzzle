@@ -129,6 +129,14 @@ function auditPairSolver(grid, exact) {
       for (const target of step.targets) replayMark(state, target, mark, exact);
     }
   }
+  if (!solution) {
+    const { hint } = dispatchLogicRequest({ id: 2, kind: 'hint', regionGrid: grid, flatRegions: grid.flat(),
+      playerStateGrid: groupRows(state), solutionCols, maxLevel: ENHANCED_HINT_LEVEL });
+    assert.equal(hint?.kind, 'exactPlacement', 'The game should offer a complete-search hint after deductions stall');
+    const [r, c] = hint.targets[0];
+    assert.equal(c, solutionCols[r]);
+    assert.equal(state[r * SIZE + c], 0);
+  }
   return { first, pairSteps, solved: solution !== null };
 }
 

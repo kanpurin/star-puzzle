@@ -6,7 +6,8 @@
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview --host 127.0.0.1 --port 8765",
-    "audit:generation": "node --experimental-strip-types scripts/audit-generation.mjs"
+    "audit:generation": "node --experimental-strip-types scripts/audit-generation.mjs",
+    "audit:exact": "node --experimental-strip-types scripts/audit-exact.mjs"
   },
   "dependencies": {
     "leanfran": "^0.17.0"

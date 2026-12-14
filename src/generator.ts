@@ -11,12 +11,11 @@ import { UI_STRINGS, type Lang } from "./i18n.ts";
 import { decodeBoardCode } from "./shareCode.ts";
 import { hardPuzzleScore, IDEAL_HARD_SCORE, needsTopDeductionEarly, profileTrace } from "./difficulty.ts";
 import { findPairDeduction, type PairDeduction } from "./pairDeduction.ts";
+import { EXCLUDED, findSolutions, PLACED, solveExact, UNKNOWN } from "./exactSolver.ts";
 
 export const SIZE = 9;
 
-export const UNKNOWN = 0;
-export const PLACED = 1;
-export const EXCLUDED = 2;
+export { EXCLUDED, PLACED, UNKNOWN } from "./exactSolver.ts";
 export const ENHANCED_HINT_LEVEL = 6;
 
 export type Difficulty = "peko" | "easy" | "normal" | "hard" | "pekora";
@@ -108,6 +107,7 @@ export type HumanHint = {
   | { kind: "mistakeStar"; action?: never }
   | { kind: "deduction"; action: Pekopuzzle_ApiAction }
   | { kind: "regionPair"; deduction: PairDeduction; action?: never }
+  | { kind: "exactPlacement"; action?: never }
 );
 
 export interface LastPlayerMove {
@@ -238,7 +238,15 @@ export function findHumanHint(
       return { kind: "regionPair", deduction, targets: deduction.targets, premiseCells: [...cells.values()], scopeCells: [] };
     }
   }
-  if (!batch) return null;
+  if (!batch?.targets.length) {
+    if (maxLevel < ENHANCED_HINT_LEVEL) return null;
+    const exact = solveExact(regionGrid, playerStateGrid);
+    if (exact.kind !== "unique") return null;
+    const r = exact.solution.findIndex((c, row) => playerStateGrid[row][c] === UNKNOWN);
+    return r < 0 ? null : {
+      kind: "exactPlacement", targets: [[r, exact.solution[r]]], premiseCells: [], scopeCells: [],
+    };
+  }
 
   const act = batch.action;
   const [first, ...rest] = batch.targets;
@@ -503,39 +511,6 @@ function isRegionConnected(grid: number[][], reg: number): boolean {
 
 export function findUpToTwoSolutions(regionGrid: number[][]): number[][] {
   return findSolutions(regionGrid, 2);
-}
-
-function findSolutions(regionGrid: number[][], limit: number): number[][] {
-  const n = regionGrid.length;
-  const posByRow = Array<number>(n).fill(-1);
-  const usedCol = Array<boolean>(n).fill(false);
-  const usedReg = Array<boolean>(n).fill(false);
-  const solutions: number[][] = [];
-
-  function dfs(r: number): void {
-    if (solutions.length >= limit) return;
-    if (r === n) {
-      solutions.push(posByRow.slice());
-      return;
-    }
-    for (let c = 0; c < n; c++) {
-      if (usedCol[c]) continue;
-      const reg = regionGrid[r][c];
-      if (reg < 0 || usedReg[reg]) continue;
-      if (r > 0 && Math.abs(posByRow[r - 1] - c) <= 1) continue;
-      posByRow[r] = c;
-      usedCol[c] = true;
-      usedReg[reg] = true;
-      dfs(r + 1);
-      usedReg[reg] = false;
-      usedCol[c] = false;
-      posByRow[r] = -1;
-      if (solutions.length >= limit) return;
-    }
-  }
-
-  dfs(0);
-  return solutions;
 }
 
 function repairTowardUnique(regionGrid: number[][], solCols: number[]): boolean {

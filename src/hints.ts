@@ -136,6 +136,9 @@ export function describeHint(hint: HumanHint, regionGrid: number[][], lang: Lang
   if (hint.kind === "mistakeStar") {
     return { level: null, legend: "", tag: "", message: extra.mistakeStar, applyLabel: extra.remove };
   }
+  if (hint.kind === "exactPlacement") {
+    return { level: null, legend: "", tag: "", message: extra.exact(coord), applyLabel: extra.place };
+  }
   if (hint.kind === "regionPair") {
     const [a, b] = hint.deduction.regions.map(idx => h.regionGroup(localizedRegionName(idx, lang), idx));
     const evidence = hint.deduction.pairs.map(pair =>

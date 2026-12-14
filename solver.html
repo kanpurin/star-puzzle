@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#f5f7fb">
+  <title>盤面ソルバー | ほしのパズル</title>
+</head>
+<body>
+  <main class="solver">
+    <a href="./">← ほしのパズル</a>
+    <h1>盤面ソルバー</h1>
+    <form id="solverForm">
+      <label for="regions">色エリアの配置</label>
+      <p id="boardHelp">盤面1行につき1行入力します。同じ色は同じ文字や数字で書いてください。1マスに複数文字を使う場合は、空白で区切ります。</p>
+      <textarea id="regions" rows="9" required spellcheck="false" aria-describedby="boardHelp" autocapitalize="off"></textarea>
+      <div class="actions">
+        <button class="primary" type="submit">解く</button>
+        <button id="example" type="button">9×9の例を入力</button>
+        <button id="cancel" type="button" hidden>中止</button>
+      </div>
+    </form>
+    <p id="solverStatus" role="status"></p>
+    <section id="solverResults" aria-label="星の配置"></section>
+  </main>
+  <script type="module" src="./src/solverPage.ts"></script>
+</body>
+</html>
