@@ -53,6 +53,30 @@ export function puzzleLayoutKey(flatRegions: readonly number[]): string {
   }).join("");
 }
 
+export const RECENT_LAYOUT_COUNT = 8;
+export const MIN_BOUNDARY_CHANGES = 10;
+
+// The visible borders are invariant under relabeling the regions.
+export function puzzleBorders(layout: string): string {
+  let borders = "";
+  for (let i = 0; i < CELL_COUNT; i++) {
+    if (i % GRID_SIZE !== GRID_SIZE - 1) borders += Number(layout[i] !== layout[i + 1]);
+    if (i < CELL_COUNT - GRID_SIZE) borders += Number(layout[i] !== layout[i + GRID_SIZE]);
+  }
+  return borders;
+}
+
+export function distanceFromRecentBorders(layout: string, recentBorders: readonly string[]): number {
+  const borders = puzzleBorders(layout);
+  let closest = borders.length;
+  for (const recent of recentBorders) {
+    let changes = 0;
+    for (let i = 0; i < borders.length; i++) changes += Number(borders[i] !== recent[i]);
+    closest = Math.min(closest, changes);
+  }
+  return closest;
+}
+
 export function decodeBoardCode(raw: string): number[] | null {
   const code = raw.trim();
   if (code.length !== CODE_LENGTH) return null;

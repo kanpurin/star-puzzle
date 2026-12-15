@@ -690,7 +690,7 @@ export function generateCandidate(difficulty: Difficulty): number[][] | null {
   return repairTowardUnique(regionGrid, solCols) ? regionGrid : null;
 }
 
-// Start most top-tier attempts near a known hard board, while still trying fresh layouts.
+// Perturb a verified layout, sometimes allowing the solution itself to change.
 function varyTopCandidate(): number[][] | null {
   const code = TOP_RESERVE_CODES[Math.floor(Math.random() * TOP_RESERVE_CODES.length)];
   const flat = decodeBoardCode(code);
@@ -700,12 +700,15 @@ function varyTopCandidate(): number[][] | null {
   if (!stars) return null;
   const cells = Array.from({ length: SIZE * SIZE }, (_, i) => i);
   const edited = new Set<number>();
-  const edits = 2 + Math.floor(Math.random() * 3);
+  const edits = Math.random() < 0.5
+    ? 3 + Math.floor(Math.random() * 3)
+    : 6 + Math.floor(Math.random() * 5);
+  const preserveStars = Math.random() < 0.75;
   for (let edit = 0; edit < edits; edit++) {
     for (const index of shuffle(cells)) {
       const r = Math.floor(index / SIZE);
       const c = index % SIZE;
-      if (edited.has(index) || stars[r] === c) continue;
+      if (edited.has(index) || (preserveStars && stars[r] === c)) continue;
       const from = grid[r][c];
       const neighbors = new Set([grid[r - 1]?.[c], grid[r + 1]?.[c], grid[r][c - 1], grid[r][c + 1]]);
       for (const to of shuffle([...neighbors])) {

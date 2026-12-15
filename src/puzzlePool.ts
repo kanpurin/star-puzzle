@@ -1,6 +1,9 @@
 import { meetsTopDifficulty } from './difficulty.ts';
 import { loadSharedPuzzle, TOP_DIFFICULTY, type VerifiedPuzzle } from './generator.ts';
-import { decodeBoardCode, puzzleLayoutKey } from './shareCode.ts';
+import {
+  decodeBoardCode, distanceFromRecentBorders, MIN_BOUNDARY_CHANGES,
+  puzzleBorders, puzzleLayoutKey, RECENT_LAYOUT_COUNT,
+} from './shareCode.ts';
 import { TOP_RESERVE_CODES } from './topReserves.ts';
 
 const HISTORY_KEY = 'star-puzzle.shown.v1';
@@ -50,6 +53,10 @@ export class PuzzlePool {
     return puzzle;
   }
 
+  private recentBorders(): string[] {
+    return [...this.shown].slice(-RECENT_LAYOUT_COUNT).map(puzzleBorders);
+  }
+
   private prefetch(): Promise<void> {
     if (this.pending) return this.pending;
     const worker = this.worker;
@@ -82,11 +89,15 @@ export class PuzzlePool {
   }
 
   private takeReserve(): VerifiedPuzzle | null {
-    let fallback: { index: number; puzzle: VerifiedPuzzle } | undefined;
-    for (let offset = 0; offset < reserves.length; offset++) {
+    const recent = this.recentBorders();
+    const candidates = Array.from({ length: reserves.length }, (_, offset) => {
       const index = (this.reserveIndex + offset) % reserves.length;
       const { code, key } = reserves[index];
-      if (this.shown.has(key)) continue;
+      return { index, code, key, distance: distanceFromRecentBorders(key, recent) };
+    }).filter(({ key, distance }) => !this.shown.has(key) && distance >= MIN_BOUNDARY_CHANGES);
+    candidates.sort((a, b) => b.distance - a.distance);
+    let fallback: { index: number; puzzle: VerifiedPuzzle } | undefined;
+    for (const { index, code } of candidates) {
       const puzzle = this.verifiedReserves.get(code) ?? loadSharedPuzzle(code);
       if (puzzle?.difficulty !== TOP_DIFFICULTY || !meetsTopDifficulty(puzzle.trace)) continue;
       this.verifiedReserves.set(code, puzzle);
@@ -104,7 +115,10 @@ export class PuzzlePool {
   private takeCached(): VerifiedPuzzle | null {
     const puzzle = this.cached;
     this.cached = null;
-    return puzzle && !this.shown.has(puzzleLayoutKey(puzzle.flatRegions)) ? puzzle : null;
+    if (!puzzle) return null;
+    const key = puzzleLayoutKey(puzzle.flatRegions);
+    if (this.shown.has(key) || distanceFromRecentBorders(key, this.recentBorders()) < MIN_BOUNDARY_CHANGES) return null;
+    return puzzle;
   }
 
   async take(): Promise<VerifiedPuzzle> {
