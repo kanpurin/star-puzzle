@@ -6,6 +6,7 @@ import { ENHANCED_HINT_LEVEL, EXCLUDED, PLACED, UNKNOWN, getRegionMeta, type Ver
 import { describeHint, describeAction } from './hints.ts';
 import { STAR_UI as U } from './i18n.ts';
 import { Pekopuzzle } from './_lean/Pekopuzzle/Api.ts';
+import { findLineExclusions } from './lineExclusions.ts';
 
 const root = document.querySelector<HTMLDivElement>('#app')!;
 root.innerHTML = `<header><span class="brand">✦</span><h1>${U.title}</h1><span class="badge">${U.hard}</span></header>
@@ -13,6 +14,7 @@ root.innerHTML = `<header><span class="brand">✦</span><h1>${U.title}</h1><span
 <div id="board" role="group" aria-label="${U.board}"></div><p id="status" role="status"></p>
 <div class="actions"><button id="hint">${U.hint}</button><button id="new" class="primary">${U.new}</button></div>
 <label class="option"><input type="checkbox" id="auto">${U.auto}</label>
+<label class="option"><input type="checkbox" id="autoLine">${U.autoLine}</label>
 <label class="option"><input type="checkbox" id="autoStar">${U.autoStar}</label>
 <section id="hintPanel" hidden><p id="hintText"></p><details id="hintEvidence" hidden><summary>${U.hintEvidence}</summary><ul id="hintPairs"></ul></details><button id="apply">${U.apply}</button><button id="closeHint">${U.close}</button></section>
 <details><summary>${U.rules}</summary><p>${U.rulesText}</p><p>${U.controls}</p></details>
@@ -52,6 +54,16 @@ function stopAutoStars() {
 }
 function save() { stopAutoStars(); history.push(clone()); invalidate(); }
 function clearTap() { tap = null; }
+function lineExclusions() {
+  if (!puzzle || !el<HTMLInputElement>('autoLine').checked) return [];
+  const solution = puzzle.solutionCols;
+  const hasMistake = grid.some((row, r) =>
+    row[solution[r]] === EXCLUDED || row.some((mark, c) => mark === PLACED && c !== solution[r]));
+  return hasMistake ? [] : findLineExclusions(puzzle.regionGrid, grid);
+}
+function applyLineExclusions(targets = lineExclusions()) {
+  for (const [r, c] of targets) grid[r][c] = EXCLUDED;
+}
 function scheduleAutoStar(delay: number, chaining = false) {
   if (!puzzle || loading || completed || !el<HTMLInputElement>('autoStar').checked) return;
   stopAutoStars();
@@ -73,6 +85,7 @@ function scheduleAutoStar(delay: number, chaining = false) {
     // Keep the triggering move's undo entry for the entire chain.
     grid[r][c] = PLACED;
     excludeAround(r, c);
+    applyLineExclusions();
     render();
     scheduleAutoStar(180, true);
   }, delay);
@@ -107,12 +120,15 @@ function place(r:number,c:number, assist = true) {
   if(loading||completed) return;
   save(); grid[r][c]=grid[r][c]===1?0:1;
   if(grid[r][c]===1) excludeAround(r,c);
+  applyLineExclusions();
   render();
   if(assist) scheduleAutoStar(340);
 }
 function cross(r:number,c:number, assist = true) {
   if(loading||completed||grid[r][c]===1) return;
-  save(); grid[r][c]=grid[r][c]===2?0:2; render();
+  save(); grid[r][c]=grid[r][c]===2?0:2;
+  applyLineExclusions();
+  render();
   if(assist) scheduleAutoStar(340);
 }
 function buildBoard() {
@@ -162,7 +178,12 @@ board.addEventListener('pointermove',e=>{
 });
 board.addEventListener('pointerup',e=>{
   const d=drag;drag=null;if(!d||e.pointerId!==d.id)return;
-  if(d.moved){if(!d.interrupted)scheduleAutoStar(340);return;}
+  if(d.moved){
+    applyLineExclusions();
+    render();
+    if(!d.interrupted)scheduleAutoStar(340);
+    return;
+  }
   const target=document.elementFromPoint(e.clientX,e.clientY)?.closest('.cell');
   if(target!==cells[d.r][d.c]){clearTap();return;}
   const {r,c}=d;
@@ -201,6 +222,16 @@ el('new').onclick=()=>{if(!grid.flat().some(Boolean)||completed||confirm(U.confi
 el('reset').onclick=()=>{if(confirm(U.confirmReset)){reset();render();}};
 el('undo').onclick=()=>{const previous=history.pop();if(previous){stopAutoStars();grid=previous;clearTap();invalidate();render();}};
 el('autoStar').onchange=()=>{stopAutoStars();};
+el('autoLine').onchange=()=>{
+  clearTap();
+  if (loading || completed) return;
+  const targets = lineExclusions();
+  if (targets.length) {
+    save();
+    applyLineExclusions(targets);
+    render();
+  }
+};
 el('hint').onclick=async()=>{
   if(!puzzle||loading||completed)return;
   stopAutoStars();
@@ -236,6 +267,7 @@ el('apply').onclick=()=>{
     else grid[r][c] = EXCLUDED;
     if(grid[r][c]===1)excludeAround(r,c);
   }
+  applyLineExclusions();
   render();
   scheduleAutoStar(340);
 };
