@@ -13,9 +13,9 @@ root.innerHTML = `<header><span class="brand">✦</span><h1>${U.title}</h1><span
 <p class="intro">${U.intro}</p><div class="toolbar"><span id="remaining"></span><button id="undo">${U.undo}</button><button id="reset">${U.reset}</button></div>
 <div id="board" role="group" aria-label="${U.board}"></div><p id="status" role="status"></p>
 <div class="actions"><button id="hint">${U.hint}</button><button id="new" class="primary">${U.new}</button></div>
-<label class="option"><input type="checkbox" id="auto">${U.auto}</label>
-<label class="option"><input type="checkbox" id="autoLine">${U.autoLine}</label>
-<label class="option"><input type="checkbox" id="autoStar">${U.autoStar}</label>
+<label class="option"><input type="checkbox" id="auto" checked>${U.auto}</label>
+<label class="option"><input type="checkbox" id="autoLine" checked>${U.autoLine}</label>
+<label class="option"><input type="checkbox" id="autoStar" checked>${U.autoStar}</label>
 <section id="hintPanel" hidden><p id="hintText"></p><details id="hintEvidence" hidden><summary>${U.hintEvidence}</summary><ul id="hintPairs"></ul></details><button id="apply">${U.apply}</button><button id="closeHint">${U.close}</button></section>
 <details><summary>${U.rules}</summary><p>${U.rulesText}</p><p>${U.controls}</p></details>
 <details id="proof"><summary>${U.proof}</summary><ol id="proofList"></ol></details>
@@ -54,15 +54,40 @@ function stopAutoStars() {
 }
 function save() { stopAutoStars(); history.push(clone()); invalidate(); }
 function clearTap() { tap = null; }
+function hasIncorrectMarks(solution: number[]) {
+  return grid.some((row, r) =>
+    row[solution[r]] === EXCLUDED || row.some((mark, c) => mark === PLACED && c !== solution[r]));
+}
 function lineExclusions() {
   if (!puzzle || !el<HTMLInputElement>('autoLine').checked) return [];
-  const solution = puzzle.solutionCols;
-  const hasMistake = grid.some((row, r) =>
-    row[solution[r]] === EXCLUDED || row.some((mark, c) => mark === PLACED && c !== solution[r]));
-  return hasMistake ? [] : findLineExclusions(puzzle.regionGrid, grid);
+  return hasIncorrectMarks(puzzle.solutionCols) ? [] : findLineExclusions(puzzle.regionGrid, grid);
 }
 function applyLineExclusions(targets = lineExclusions()) {
   for (const [r, c] of targets) grid[r][c] = EXCLUDED;
+  return targets.length > 0;
+}
+function findAutoStar(): [number, number] | null {
+  if (!puzzle || !el<HTMLInputElement>('autoStar').checked || hasIncorrectMarks(puzzle.solutionCols)) return null;
+  const next = Pekopuzzle.findBasicAutoPlaceFlat(grid.length, puzzle.flatRegions, grid.flat());
+  if (!next) return null;
+  const r = Number(next.targetRow), c = Number(next.targetCol);
+  return grid[r][c] === UNKNOWN && puzzle.solutionCols[r] === c ? [r, c] : null;
+}
+function markAutoStar([r, c]: [number, number]) {
+  grid[r][c] = PLACED;
+  excludeAround(r, c);
+}
+function fillOpeningAssists() {
+  // Each successful pass settles at least one previously unknown cell.
+  let changed: boolean;
+  do {
+    changed = applyLineExclusions();
+    const star = findAutoStar();
+    if (star) {
+      markAutoStar(star);
+      changed = true;
+    }
+  } while (changed);
 }
 function scheduleAutoStar(delay: number, chaining = false) {
   if (!puzzle || loading || completed || !el<HTMLInputElement>('autoStar').checked) return;
@@ -71,20 +96,12 @@ function scheduleAutoStar(delay: number, chaining = false) {
   autoStarTimer = window.setTimeout(() => {
     autoStarTimer = undefined;
     autoStarChaining = false;
-    if (!puzzle) return;
-    const solution = puzzle.solutionCols;
-    const hasMistake = grid.some((row, r) =>
-      row[solution[r]] === EXCLUDED || row.some((mark, c) => mark === PLACED && c !== solution[r]));
-    if (hasMistake) return;
-    const next = Pekopuzzle.findBasicAutoPlaceFlat(grid.length, puzzle.flatRegions, grid.flat());
-    if (!next) return;
-    const r = Number(next.targetRow), c = Number(next.targetCol);
-    if (grid[r][c] !== UNKNOWN || solution[r] !== c) return;
+    const star = findAutoStar();
+    if (!star) return;
     clearTap();
     invalidate();
     // Keep the triggering move's undo entry for the entire chain.
-    grid[r][c] = PLACED;
-    excludeAround(r, c);
+    markAutoStar(star);
     applyLineExclusions();
     render();
     scheduleAutoStar(180, true);
@@ -207,6 +224,7 @@ async function newPuzzle() {
     puzzle = await pool.take();
     el<HTMLDetailsElement>('proof').open = false;
     reset();
+    fillOpeningAssists();
     buildBoard();
   } catch {
     failed = true;
@@ -218,7 +236,7 @@ async function newPuzzle() {
   if (failed) el('status').textContent = U.error;
 }
 function reset() {stopAutoStars();grid=Array.from({length:9},()=>Array(9).fill(0));history=[];completed=false;clearTap();invalidate();}
-el('new').onclick=()=>{if(!grid.flat().some(Boolean)||completed||confirm(U.confirmNew))newPuzzle();};
+el('new').onclick=()=>{if(!history.length||completed||confirm(U.confirmNew))newPuzzle();};
 el('reset').onclick=()=>{if(confirm(U.confirmReset)){reset();render();}};
 el('undo').onclick=()=>{const previous=history.pop();if(previous){stopAutoStars();grid=previous;clearTap();invalidate();render();}};
 el('autoStar').onchange=()=>{stopAutoStars();};
