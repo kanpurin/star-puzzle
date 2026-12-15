@@ -44,6 +44,15 @@ export function encodeBoardCode(flatRegions: readonly number[]): string {
   return out;
 }
 
+// Renumber regions by first appearance so color changes do not create new puzzles.
+export function puzzleLayoutKey(flatRegions: readonly number[]): string {
+  const canonical = new Map<number, number>();
+  return flatRegions.map(region => {
+    if (!canonical.has(region)) canonical.set(region, canonical.size);
+    return canonical.get(region)!;
+  }).join("");
+}
+
 export function decodeBoardCode(raw: string): number[] | null {
   const code = raw.trim();
   if (code.length !== CODE_LENGTH) return null;

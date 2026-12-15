@@ -738,8 +738,8 @@ function hasThreeBasicOpeningStars(flatRegions: number[]): boolean {
 }
 
 export function generateVerifiedPuzzle(difficulty?: Difficulty): VerifiedPuzzle;
-export function generateVerifiedPuzzle(difficulty: Difficulty, attemptLimit: number): VerifiedPuzzle | null;
-export function generateVerifiedPuzzle(difficulty: Difficulty = "normal", attemptLimit = Infinity): VerifiedPuzzle | null {
+export function generateVerifiedPuzzle(difficulty: Difficulty, attemptLimit: number, exclude?: (flat: number[]) => boolean): VerifiedPuzzle | null;
+export function generateVerifiedPuzzle(difficulty: Difficulty = "normal", attemptLimit = Infinity, exclude?: (flat: number[]) => boolean): VerifiedPuzzle | null {
   const cfg = DIFFICULTY_CONFIG[difficulty] ?? DIFFICULTY_CONFIG.normal;
   let best: VerifiedPuzzle | null = null;
   let bestScore = -Infinity;
@@ -751,6 +751,7 @@ export function generateVerifiedPuzzle(difficulty: Difficulty = "normal", attemp
       ? varyTopCandidate() : generateCandidate(difficulty);
     if (!regionGrid) continue;
     const flatRegions = regionGrid.flat();
+    if (exclude?.(flatRegions)) continue;
     if (cfg.minLevel >= 4) {
       if (screened.size >= 64) screened.clear();
       const key = flatRegions.join(",");

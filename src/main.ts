@@ -177,13 +177,13 @@ board.addEventListener('pointerup',e=>{
 board.addEventListener('pointercancel',()=>{drag=null;clearTap();});
 board.addEventListener('lostpointercapture',()=>{drag=null;});
 window.addEventListener('blur',()=>{drag=null;clearTap();stopAutoStars();});
-function newPuzzle() {
+async function newPuzzle() {
   if(loading)return;
   loading=true;clearTap();stopAutoStars();invalidate();render();el('status').textContent=U.loading;
   el<HTMLButtonElement>('new').disabled=true;
   let failed = false;
   try {
-    puzzle = pool.take();
+    puzzle = await pool.take();
     el<HTMLDetailsElement>('proof').open = false;
     reset();
     buildBoard();
