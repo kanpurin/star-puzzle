@@ -6,6 +6,7 @@ import { meetsTopDifficulty, topBreakthroughs } from '../src/difficulty.ts';
 import { solveWithRegionPairs } from '../src/extendedSolver.ts';
 import { findPairDeduction } from '../src/pairDeduction.ts';
 import { dispatchLogicRequest } from '../src/logicDispatch.ts';
+import { LogicWorkerClient } from '../src/logicClient.ts';
 import { describeHint } from '../src/hints.ts';
 import { TOP_RESERVE_CODES } from '../src/topReserves.ts';
 
@@ -145,6 +146,26 @@ function auditPairSolver(grid, exact) {
   }
   return { first, pairSteps, solved: solution !== null };
 }
+
+const reserve = loadSharedPuzzle(TOP_RESERVE_CODES[0]);
+const almostDone = reserve.regionGrid.map((row, r) =>
+  row.map((_, c) => c === reserve.solutionCols[r] ? Number(r < SIZE - 1) : 2));
+const auto = Pekopuzzle.findBasicAutoPlaceFlat(SIZE, reserve.flatRegions, almostDone.flat());
+assert.deepEqual([Number(auto?.targetRow), Number(auto?.targetCol)], [SIZE - 1, reserve.solutionCols.at(-1)]);
+assert.equal(Pekopuzzle.findBasicAutoPlaceFlat(SIZE, reserve.flatRegions,
+  almostDone.flat().map(mark => mark === 0 ? 1 : mark)), null);
+
+const client = new LogicWorkerClient();
+const requestHint = level => client.findHint(reserve.regionGrid, reserve.flatRegions,
+  almostDone, reserve.solutionCols, level);
+const hint = requestHint(1);
+assert.equal(requestHint(1), hint, 'Reuse the same board and hint level');
+assert.notEqual(requestHint(2), hint, 'Keep different hint levels separate');
+assert.equal(requestHint(1), hint);
+almostDone[SIZE - 1][reserve.solutionCols.at(-1)] = 2;
+const staleBoardHint = requestHint(1);
+assert.notEqual(staleBoardHint, hint, 'Refresh the hint when the board changes');
+assert.equal((await staleBoardHint)?.kind, 'mistakeX');
 
 let sampled = 0;
 let solvedAtFour = 0;

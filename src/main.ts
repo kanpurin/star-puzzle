@@ -5,6 +5,7 @@ import { LogicWorkerClient } from './logicClient.ts';
 import { ENHANCED_HINT_LEVEL, EXCLUDED, PLACED, UNKNOWN, getRegionMeta, type VerifiedPuzzle, type HumanHint } from './generator.ts';
 import { describeHint, describeAction } from './hints.ts';
 import { STAR_UI as U } from './i18n.ts';
+import { Pekopuzzle } from './_lean/Pekopuzzle/Api.ts';
 
 const root = document.querySelector<HTMLDivElement>('#app')!;
 root.innerHTML = `<header><span class="brand">✦</span><h1>${U.title}</h1><span class="badge">${U.hard}</span></header>
@@ -12,6 +13,7 @@ root.innerHTML = `<header><span class="brand">✦</span><h1>${U.title}</h1><span
 <div id="board" role="group" aria-label="${U.board}"></div><p id="status" role="status"></p>
 <div class="actions"><button id="hint">${U.hint}</button><button id="new" class="primary">${U.new}</button></div>
 <label class="option"><input type="checkbox" id="auto">${U.auto}</label>
+<label class="option"><input type="checkbox" id="autoStar">${U.autoStar}</label>
 <section id="hintPanel" hidden><p id="hintText"></p><details id="hintEvidence" hidden><summary>${U.hintEvidence}</summary><ul id="hintPairs"></ul></details><button id="apply">${U.apply}</button><button id="closeHint">${U.close}</button></section>
 <details><summary>${U.rules}</summary><p>${U.rulesText}</p><p>${U.controls}</p></details>
 <details id="proof"><summary>${U.proof}</summary><ol id="proofList"></ol></details>
@@ -28,18 +30,53 @@ let hint: HumanHint | null = null;
 let revision = 0;
 let loading = false;
 let completed = false;
+let autoStarTimer: number | undefined;
+let autoStarChaining = false;
 let tap: {r:number;c:number;time:number;before:number[][];changed:boolean} | null = null;
-let drag: {id:number;r:number;c:number;x:number;y:number;moved:boolean;mark:number;seen:Set<string>} | null = null;
+let drag: {id:number;r:number;c:number;x:number;y:number;moved:boolean;mark:number;seen:Set<string>;interrupted:boolean} | null = null;
 const clone = () => grid.map(row => row.slice());
 const neutral = (s: string) => s.replaceAll('ぺこら', '星');
-function invalidate() {
+function closeHint() {
   revision++;
   hint = null;
   el('hintPanel').hidden = true;
+}
+function invalidate() {
+  closeHint();
   logic.clearHelpCache();
 }
-function save() { history.push(clone()); invalidate(); }
+function stopAutoStars() {
+  window.clearTimeout(autoStarTimer);
+  autoStarTimer = undefined;
+  autoStarChaining = false;
+}
+function save() { stopAutoStars(); history.push(clone()); invalidate(); }
 function clearTap() { tap = null; }
+function scheduleAutoStar(delay: number, chaining = false) {
+  if (!puzzle || loading || completed || !el<HTMLInputElement>('autoStar').checked) return;
+  stopAutoStars();
+  autoStarChaining = chaining;
+  autoStarTimer = window.setTimeout(() => {
+    autoStarTimer = undefined;
+    autoStarChaining = false;
+    if (!puzzle) return;
+    const solution = puzzle.solutionCols;
+    const hasMistake = grid.some((row, r) =>
+      row[solution[r]] === EXCLUDED || row.some((mark, c) => mark === PLACED && c !== solution[r]));
+    if (hasMistake) return;
+    const next = Pekopuzzle.findBasicAutoPlaceFlat(grid.length, puzzle.flatRegions, grid.flat());
+    if (!next) return;
+    const r = Number(next.targetRow), c = Number(next.targetCol);
+    if (grid[r][c] !== UNKNOWN || solution[r] !== c) return;
+    clearTap();
+    invalidate();
+    // Keep the triggering move's undo entry for the entire chain.
+    grid[r][c] = PLACED;
+    excludeAround(r, c);
+    render();
+    scheduleAutoStar(180, true);
+  }, delay);
+}
 function render() {
   if (!puzzle) return;
   let count = 0;
@@ -66,15 +103,17 @@ function excludeAround(r:number,c:number) {
   for(let a=0;a<9;a++) for(let b=0;b<9;b++)
     if(grid[a][b]===0&&(a===r||b===c||puzzle.regionGrid[a][b]===puzzle.regionGrid[r][c]||(Math.abs(a-r)<=1&&Math.abs(b-c)<=1))) grid[a][b]=2;
 }
-function place(r:number,c:number) {
+function place(r:number,c:number, assist = true) {
   if(loading||completed) return;
   save(); grid[r][c]=grid[r][c]===1?0:1;
   if(grid[r][c]===1) excludeAround(r,c);
   render();
+  if(assist) scheduleAutoStar(340);
 }
-function cross(r:number,c:number) {
+function cross(r:number,c:number, assist = true) {
   if(loading||completed||grid[r][c]===1) return;
   save(); grid[r][c]=grid[r][c]===2?0:2; render();
+  if(assist) scheduleAutoStar(340);
 }
 function buildBoard() {
   board.replaceChildren(); cells=[];
@@ -99,8 +138,10 @@ function buildBoard() {
       cell.addEventListener('click',e=>{if(e.detail===0){clearTap();cross(r,c);}});
       cell.addEventListener('pointerdown',e=>{
         if(e.button!==0||!e.isPrimary||loading||completed) return;
+        const interrupted = autoStarChaining;
+        stopAutoStars();
         e.preventDefault();cell.focus();cell.setPointerCapture(e.pointerId);
-        drag={id:e.pointerId,r,c,x:e.clientX,y:e.clientY,moved:false,mark:grid[r][c]===2?0:2,seen:new Set()};
+        drag={id:e.pointerId,r,c,x:e.clientX,y:e.clientY,moved:false,mark:grid[r][c]===2?0:2,seen:new Set(),interrupted};
       });
       board.append(cell);cells[r][c]=cell;
     }
@@ -120,24 +161,25 @@ board.addEventListener('pointermove',e=>{
   render();
 });
 board.addEventListener('pointerup',e=>{
-  const d=drag;drag=null;if(!d||e.pointerId!==d.id||d.moved)return;
+  const d=drag;drag=null;if(!d||e.pointerId!==d.id)return;
+  if(d.moved){if(!d.interrupted)scheduleAutoStar(340);return;}
   const target=document.elementFromPoint(e.clientX,e.clientY)?.closest('.cell');
   if(target!==cells[d.r][d.c]){clearTap();return;}
   const {r,c}=d;
   if(tap&&tap.r===r&&tap.c===c&&e.timeStamp-tap.time<=300) {
     // Roll back the immediate cross and its undo record before placing a star.
-    grid=tap.before;if(tap.changed)history.pop();clearTap();place(r,c);
+    grid=tap.before;if(tap.changed)history.pop();clearTap();place(r,c,!d.interrupted);
   } else {
     clearTap();const before=clone(),changed=grid[r][c]!==1;
-    if(changed)cross(r,c);tap={r,c,time:e.timeStamp,before,changed};
+    if(changed)cross(r,c,!d.interrupted);tap={r,c,time:e.timeStamp,before,changed};
   }
 });
 board.addEventListener('pointercancel',()=>{drag=null;clearTap();});
 board.addEventListener('lostpointercapture',()=>{drag=null;});
-window.addEventListener('blur',()=>{drag=null;clearTap();});
+window.addEventListener('blur',()=>{drag=null;clearTap();stopAutoStars();});
 function newPuzzle() {
   if(loading)return;
-  loading=true;clearTap();invalidate();render();el('status').textContent=U.loading;
+  loading=true;clearTap();stopAutoStars();invalidate();render();el('status').textContent=U.loading;
   el<HTMLButtonElement>('new').disabled=true;
   let failed = false;
   try {
@@ -154,13 +196,16 @@ function newPuzzle() {
   render();
   if (failed) el('status').textContent = U.error;
 }
-function reset() {grid=Array.from({length:9},()=>Array(9).fill(0));history=[];completed=false;clearTap();invalidate();}
+function reset() {stopAutoStars();grid=Array.from({length:9},()=>Array(9).fill(0));history=[];completed=false;clearTap();invalidate();}
 el('new').onclick=()=>{if(!grid.flat().some(Boolean)||completed||confirm(U.confirmNew))newPuzzle();};
 el('reset').onclick=()=>{if(confirm(U.confirmReset)){reset();render();}};
-el('undo').onclick=()=>{const previous=history.pop();if(previous){grid=previous;clearTap();invalidate();render();}};
+el('undo').onclick=()=>{const previous=history.pop();if(previous){stopAutoStars();grid=previous;clearTap();invalidate();render();}};
+el('autoStar').onchange=()=>{stopAutoStars();};
 el('hint').onclick=async()=>{
   if(!puzzle||loading||completed)return;
-  clearTap();const token=revision, current=puzzle;
+  stopAutoStars();
+  if(!el('hintPanel').hidden){closeHint();render();return;}
+  clearTap();const token=++revision, current=puzzle;
   el('hintPanel').hidden=false;el('hintText').textContent=U.searching;el('apply').hidden=true;
   const evidence = el<HTMLDetailsElement>('hintEvidence');
   evidence.hidden = true;
@@ -192,8 +237,9 @@ el('apply').onclick=()=>{
     if(grid[r][c]===1)excludeAround(r,c);
   }
   render();
+  scheduleAutoStar(340);
 };
-el('closeHint').onclick=()=>{invalidate();render();};
+el('closeHint').onclick=()=>{closeHint();render();};
 el('proof').addEventListener('toggle',()=>{
   const list=el('proofList');list.replaceChildren();
   if(!puzzle||!el<HTMLDetailsElement>('proof').open)return;

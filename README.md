@@ -2,7 +2,7 @@
 
 A simplified Japanese star puzzle derived from https://github.com/conao3/lean-pekopuzzle (Apache-2.0).
 
-Changes: replaced the character theme with stars; fixed difficulty to hard; rebuilt the interface; immediate cross feedback; removed lives, scoring, sharing, reverse explanations, theme settings, language switching, and clear animations. The original Lean-generated deduction engine remains unchanged. Existing engine modules retain unused internal capabilities for compatibility, but the interface does not expose them.
+The Japanese game uses a neutral star theme, immediate cross feedback, and a fixed top difficulty. The deduction engine at `src/_lean/Pekopuzzle/Api.ts` is generated upstream from [lean-pekopuzzle at 8beb411](https://github.com/conao3/lean-pekopuzzle/tree/8beb411). Hints reuse results while the board is unchanged, and the upstream engine ranks same-level elimination hints by the number of newly excluded cells. Optional auto-star assistance places one star at a time using only basic rules. Touching the board interrupts the chain, and Undo reverts the triggering move and its automatic placements together.
 
 ## Local development
 
@@ -37,7 +37,7 @@ If leanfran cannot locate the Lean toolchain, set `LEAN_SYSROOT` to your Lean in
 
 The generator uses a lightweight search to sample alternative placements and prefers boundary edits that rule out more of them while keeping every region connected. To accept a puzzle, the Lean-generated exhaustive solver must find exactly one solution and agree with the deduction solver. The deduction solver checks the required difficulty and provides the proof trace.
 
-Every displayed puzzle needs its first Lv5 deduction while seven or more stars are still unknown. It must then need another Lv5 deduction with different premises or constraints after at least 41 cells are settled and at least one more star has been placed. Several exclusions from the same argument count as one deduction. Both generated and reserve puzzles pass these checks. The background worker tries both boundary variants and fresh layouts, while the verified reserves are available immediately.
+Every displayed puzzle needs its first Lv5 deduction while seven or more stars are still unknown. It must then need another Lv5 deduction with different premises or constraints after at least 41 cells are settled and at least one more star has been placed. Several exclusions from the same argument count as one deduction. Both generated and reserve puzzles pass these checks. The background worker tries both boundary variants and fresh layouts. It skips recently screened duplicates and uses Lean to screen for three immediately forced opening stars before applying the Hall screen and final verification. The verified reserves are available immediately.
 
 Run the reproducible generation audit with Node 22.18+ or Node 24:
 

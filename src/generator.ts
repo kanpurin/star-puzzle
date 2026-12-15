@@ -725,6 +725,18 @@ function varyTopCandidate(): number[][] | null {
   return grid;
 }
 
+// A top-tier board must reach its first Lv5 deduction before the third star.
+// Skip the full Hall screen if Level 1 alone can already place three stars.
+function hasThreeBasicOpeningStars(flatRegions: number[]): boolean {
+  const marks = Array<number>(SIZE * SIZE).fill(UNKNOWN);
+  for (let placed = 0; placed < 3; placed++) {
+    const action = Pekopuzzle.findBasicAutoPlaceFlat(SIZE, flatRegions, marks);
+    if (!action) return false;
+    marks[Number(action.targetRow) * SIZE + Number(action.targetCol)] = PLACED;
+  }
+  return true;
+}
+
 export function generateVerifiedPuzzle(difficulty?: Difficulty): VerifiedPuzzle;
 export function generateVerifiedPuzzle(difficulty: Difficulty, attemptLimit: number): VerifiedPuzzle | null;
 export function generateVerifiedPuzzle(difficulty: Difficulty = "normal", attemptLimit = Infinity): VerifiedPuzzle | null {
@@ -733,11 +745,19 @@ export function generateVerifiedPuzzle(difficulty: Difficulty = "normal", attemp
   let bestScore = -Infinity;
   // Once there is a valid board, limit extra work even when ideal boards are rare.
   let remainingAttempts = 12;
+  const screened = new Set<string>();
   for (let attempt = 0; attempt < attemptLimit && (!best || remainingAttempts-- > 0); attempt++) {
     const regionGrid = difficulty === TOP_DIFFICULTY && attempt % 5 !== 4
       ? varyTopCandidate() : generateCandidate(difficulty);
     if (!regionGrid) continue;
     const flatRegions = regionGrid.flat();
+    if (cfg.minLevel >= 4) {
+      if (screened.size >= 64) screened.clear();
+      const key = flatRegions.join(",");
+      if (screened.has(key)) continue;
+      screened.add(key);
+    }
+    if (difficulty === TOP_DIFFICULTY && hasThreeBasicOpeningStars(flatRegions)) continue;
     if (cfg.minLevel >= 4 && !Pekopuzzle.mayRequireHallFlat(SIZE, cfg.minLevel, flatRegions)) continue;
     const puzzle = verifyPuzzle(flatRegions, cfg.maxLevel, difficulty === TOP_DIFFICULTY);
     if (!puzzle || puzzle.maxLevelUsed < cfg.minLevel) continue;

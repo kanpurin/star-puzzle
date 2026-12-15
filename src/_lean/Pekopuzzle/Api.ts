@@ -2,6 +2,586 @@
 import * as L from "leanfran/runtime"
 import type { Obj } from "leanfran/runtime"
 
+function l_List_any__at__Pekopuzzle_basicClosureWith_spec_0__tc(x_1: Obj, x_2: Obj, x_3: Obj, x_4: Obj, x_5: Obj): number | L.Bounce {
+  for (;;) {
+    switch (L.lean_tag(x_5)) {
+      case 0: {
+        L.lean_dec(x_4)
+        L.lean_dec(x_3)
+        L.lean_dec(x_2)
+        L.lean_dec(x_1)
+        const x_6: number = 0
+        return x_6
+      }
+      case 1: {
+        const x_7: Obj = L.lean_ctor_get(x_5, 0)
+        const x_8: Obj = L.lean_ctor_get(x_5, 1)
+        const x_17: number = L.lean_is_shared(x_5)
+        switch (x_17) {
+          case 0: {
+            const x_10: Obj = x_5
+            const x_11: number = x_17
+            L.lean_inc(x_2)
+            L.lean_inc(x_1)
+            switch (x_11) {
+              case 0: {
+                L.lean_ctor_set_tag(x_10, 0)
+                L.lean_ctor_set(x_10, 1, x_2)
+                L.lean_ctor_set(x_10, 0, x_1)
+                const x_13: Obj = x_10
+                L.lean_inc(x_4)
+                L.lean_inc(x_3)
+                const x_14: number = l_Pekopuzzle_conflictsB(x_3, x_4, x_7, x_13)
+                switch (x_14) {
+                  case 0: {
+                    const t_1: Obj = x_1
+                    const t_2: Obj = x_2
+                    const t_3: Obj = x_3
+                    const t_4: Obj = x_4
+                    const t_5: Obj = x_8
+                    x_1 = t_1
+                    x_2 = t_2
+                    x_3 = t_3
+                    x_4 = t_4
+                    x_5 = t_5
+                    continue
+                  }
+                  case 1: {
+                    L.lean_dec(x_8)
+                    L.lean_dec(x_4)
+                    L.lean_dec(x_3)
+                    L.lean_dec(x_2)
+                    L.lean_dec(x_1)
+                    return x_14
+                  }
+                  default: {
+                    throw new Error("no matching case")
+                  }
+                }
+              }
+              case 1: {
+                const x_16: Obj = L.lean_ctor(0, 2, 0, 0, x_1, x_2)
+                const x_13: Obj = x_16
+                L.lean_inc(x_4)
+                L.lean_inc(x_3)
+                const x_14: number = l_Pekopuzzle_conflictsB(x_3, x_4, x_7, x_13)
+                switch (x_14) {
+                  case 0: {
+                    const t_1: Obj = x_1
+                    const t_2: Obj = x_2
+                    const t_3: Obj = x_3
+                    const t_4: Obj = x_4
+                    const t_5: Obj = x_8
+                    x_1 = t_1
+                    x_2 = t_2
+                    x_3 = t_3
+                    x_4 = t_4
+                    x_5 = t_5
+                    continue
+                  }
+                  case 1: {
+                    L.lean_dec(x_8)
+                    L.lean_dec(x_4)
+                    L.lean_dec(x_3)
+                    L.lean_dec(x_2)
+                    L.lean_dec(x_1)
+                    return x_14
+                  }
+                  default: {
+                    throw new Error("no matching case")
+                  }
+                }
+              }
+              default: {
+                throw new Error("no matching case")
+              }
+            }
+          }
+          case 1: {
+            L.lean_inc(x_8)
+            L.lean_inc(x_7)
+            L.lean_dec(x_5)
+            const x_10: Obj = undefined
+            const x_11: number = x_17
+            L.lean_inc(x_2)
+            L.lean_inc(x_1)
+            switch (x_11) {
+              case 0: {
+                L.lean_ctor_set_tag(x_10, 0)
+                L.lean_ctor_set(x_10, 1, x_2)
+                L.lean_ctor_set(x_10, 0, x_1)
+                const x_13: Obj = x_10
+                L.lean_inc(x_4)
+                L.lean_inc(x_3)
+                const x_14: number = l_Pekopuzzle_conflictsB(x_3, x_4, x_7, x_13)
+                switch (x_14) {
+                  case 0: {
+                    const t_1: Obj = x_1
+                    const t_2: Obj = x_2
+                    const t_3: Obj = x_3
+                    const t_4: Obj = x_4
+                    const t_5: Obj = x_8
+                    x_1 = t_1
+                    x_2 = t_2
+                    x_3 = t_3
+                    x_4 = t_4
+                    x_5 = t_5
+                    continue
+                  }
+                  case 1: {
+                    L.lean_dec(x_8)
+                    L.lean_dec(x_4)
+                    L.lean_dec(x_3)
+                    L.lean_dec(x_2)
+                    L.lean_dec(x_1)
+                    return x_14
+                  }
+                  default: {
+                    throw new Error("no matching case")
+                  }
+                }
+              }
+              case 1: {
+                const x_16: Obj = L.lean_ctor(0, 2, 0, 0, x_1, x_2)
+                const x_13: Obj = x_16
+                L.lean_inc(x_4)
+                L.lean_inc(x_3)
+                const x_14: number = l_Pekopuzzle_conflictsB(x_3, x_4, x_7, x_13)
+                switch (x_14) {
+                  case 0: {
+                    const t_1: Obj = x_1
+                    const t_2: Obj = x_2
+                    const t_3: Obj = x_3
+                    const t_4: Obj = x_4
+                    const t_5: Obj = x_8
+                    x_1 = t_1
+                    x_2 = t_2
+                    x_3 = t_3
+                    x_4 = t_4
+                    x_5 = t_5
+                    continue
+                  }
+                  case 1: {
+                    L.lean_dec(x_8)
+                    L.lean_dec(x_4)
+                    L.lean_dec(x_3)
+                    L.lean_dec(x_2)
+                    L.lean_dec(x_1)
+                    return x_14
+                  }
+                  default: {
+                    throw new Error("no matching case")
+                  }
+                }
+              }
+              default: {
+                throw new Error("no matching case")
+              }
+            }
+          }
+          default: {
+            throw new Error("no matching case")
+          }
+        }
+      }
+      default: {
+        throw new Error("no matching case")
+      }
+    }
+  }
+}
+
+function l_List_any__at__Pekopuzzle_basicClosureWith_spec_0(x_1: Obj, x_2: Obj, x_3: Obj, x_4: Obj, x_5: Obj): number {
+  return L.lean_unbox(L.lean_trampoline(l_List_any__at__Pekopuzzle_basicClosureWith_spec_0__tc(x_1, x_2, x_3, x_4, x_5)))
+}
+
+function l_Pekopuzzle_basicClosureWith(x_1: Obj, x_2: Obj, x_3: Obj, x_4: Obj, x_5: Obj, x_6: Obj): number {
+  L.lean_inc(x_6)
+  L.lean_inc(x_5)
+  const x_7: Obj = L.lean_trampoline(L.lean_apply(x_3, [x_5, x_6]))
+  const x_8: number = L.lean_unbox(x_7)
+  const x_9: Obj = l_Pekopuzzle_CellMark_ctorIdx(x_8)
+  const x_10: Obj = l_List_filterTR_loop__at__Pekopuzzle_collectBatchTargets_spec_0__closed_0()
+  const x_11: number = L.lean_nat_dec_eq(x_9, x_10)
+  L.lean_dec(x_9)
+  switch (x_11) {
+    case 0: {
+      L.lean_dec(x_6)
+      L.lean_dec(x_5)
+      L.lean_dec(x_4)
+      L.lean_dec(x_2)
+      L.lean_dec(x_1)
+      const x_12: number = L.lean_unbox(x_7)
+      return x_12
+    }
+    case 1: {
+      const x_13: number = l_List_any__at__Pekopuzzle_basicClosureWith_spec_0(x_5, x_6, x_1, x_2, x_4)
+      switch (x_13) {
+        case 0: {
+          const x_14: number = L.lean_unbox(x_7)
+          return x_14
+        }
+        case 1: {
+          const x_15: number = 2
+          return x_15
+        }
+        default: {
+          throw new Error("no matching case")
+        }
+      }
+    }
+    default: {
+      throw new Error("no matching case")
+    }
+  }
+}
+
+function l_Pekopuzzle_basicClosureWith__boxed(x_1: Obj, x_2: Obj, x_3: Obj, x_4: Obj, x_5: Obj, x_6: Obj): Obj {
+  const x_7: number = l_Pekopuzzle_basicClosureWith(x_1, x_2, x_3, x_4, x_5, x_6)
+  const x_8: Obj = x_7
+  return x_8
+}
+
+function l_List_findSome_x63___at__Pekopuzzle_findBasicAutoPlace_spec_0__tc(x_1: Obj, x_2: Obj, x_3: Obj, x_4: Obj, x_5: Obj): Obj | L.Bounce {
+  for (;;) {
+    switch (L.lean_tag(x_5)) {
+      case 0: {
+        L.lean_dec(x_4)
+        L.lean_dec(x_3)
+        L.lean_dec(x_2)
+        L.lean_dec(x_1)
+        const x_6: Obj = 0
+        return x_6
+      }
+      case 1: {
+        const x_7: Obj = L.lean_ctor_get(x_5, 0)
+        L.lean_inc_n(x_7, 2)
+        const x_8: Obj = L.lean_ctor_get(x_5, 1)
+        L.lean_inc(x_8)
+        L.lean_dec(x_5)
+        L.lean_inc(x_4)
+        L.lean_inc(x_3)
+        L.lean_inc_n(x_2, 2)
+        L.lean_inc_n(x_1, 2)
+        const x_9: Obj = L.lean_closure(l_Pekopuzzle_basicClosureWith__boxed, 6, [x_1, x_2, x_3, x_4])
+        const x_10: Obj = l_Pekopuzzle_openCells(x_1, x_2, x_9, x_7)
+        switch (L.lean_tag(x_10)) {
+          case 1: {
+            const x_11: Obj = L.lean_ctor_get(x_10, 1)
+            L.lean_inc(x_11)
+            switch (L.lean_tag(x_11)) {
+              case 0: {
+                const x_12: Obj = L.lean_ctor_get(x_10, 0)
+                const x_28: number = L.lean_is_shared(x_10)
+                switch (x_28) {
+                  case 0: {
+                    const x_29: Obj = L.lean_ctor_get(x_10, 1)
+                    L.lean_dec(x_29)
+                    const x_14: Obj = x_10
+                    const x_15: number = x_28
+                    const x_16: Obj = L.lean_ctor_get(x_12, 0)
+                    const x_17: Obj = L.lean_ctor_get(x_12, 1)
+                    L.lean_inc(x_3)
+                    L.lean_inc(x_17)
+                    L.lean_inc(x_16)
+                    const x_18: Obj = L.lean_trampoline(L.lean_apply(x_3, [x_16, x_17]))
+                    const x_19: number = L.lean_unbox(x_18)
+                    const x_20: Obj = l_Pekopuzzle_CellMark_ctorIdx(x_19)
+                    const x_21: Obj = l_List_filterTR_loop__at__Pekopuzzle_collectBatchTargets_spec_0__closed_0()
+                    const x_22: number = L.lean_nat_dec_eq(x_20, x_21)
+                    L.lean_dec(x_20)
+                    switch (x_22) {
+                      case 0: {
+                        L.lean_dec(x_12)
+                        L.lean_dec(x_7)
+                        const t_1: Obj = x_1
+                        const t_2: Obj = x_2
+                        const t_3: Obj = x_3
+                        const t_4: Obj = x_4
+                        const t_5: Obj = x_8
+                        x_1 = t_1
+                        x_2 = t_2
+                        x_3 = t_3
+                        x_4 = t_4
+                        x_5 = t_5
+                        continue
+                      }
+                      case 1: {
+                        L.lean_dec(x_8)
+                        L.lean_dec(x_4)
+                        L.lean_dec(x_3)
+                        L.lean_dec(x_2)
+                        L.lean_dec(x_1)
+                        switch (x_15) {
+                          case 0: {
+                            L.lean_ctor_set_tag(x_14, 0)
+                            L.lean_ctor_set(x_14, 1, x_12)
+                            L.lean_ctor_set(x_14, 0, x_7)
+                            const x_25: Obj = x_14
+                            const x_26: Obj = L.lean_ctor(1, 1, 0, 0, x_25)
+                            return x_26
+                          }
+                          case 1: {
+                            const x_27: Obj = L.lean_ctor(0, 2, 0, 0, x_7, x_12)
+                            const x_25: Obj = x_27
+                            const x_26: Obj = L.lean_ctor(1, 1, 0, 0, x_25)
+                            return x_26
+                          }
+                          default: {
+                            throw new Error("no matching case")
+                          }
+                        }
+                      }
+                      default: {
+                        throw new Error("no matching case")
+                      }
+                    }
+                  }
+                  case 1: {
+                    L.lean_inc(x_12)
+                    L.lean_dec(x_10)
+                    const x_14: Obj = undefined
+                    const x_15: number = x_28
+                    const x_16: Obj = L.lean_ctor_get(x_12, 0)
+                    const x_17: Obj = L.lean_ctor_get(x_12, 1)
+                    L.lean_inc(x_3)
+                    L.lean_inc(x_17)
+                    L.lean_inc(x_16)
+                    const x_18: Obj = L.lean_trampoline(L.lean_apply(x_3, [x_16, x_17]))
+                    const x_19: number = L.lean_unbox(x_18)
+                    const x_20: Obj = l_Pekopuzzle_CellMark_ctorIdx(x_19)
+                    const x_21: Obj = l_List_filterTR_loop__at__Pekopuzzle_collectBatchTargets_spec_0__closed_0()
+                    const x_22: number = L.lean_nat_dec_eq(x_20, x_21)
+                    L.lean_dec(x_20)
+                    switch (x_22) {
+                      case 0: {
+                        L.lean_dec(x_12)
+                        L.lean_dec(x_7)
+                        const t_1: Obj = x_1
+                        const t_2: Obj = x_2
+                        const t_3: Obj = x_3
+                        const t_4: Obj = x_4
+                        const t_5: Obj = x_8
+                        x_1 = t_1
+                        x_2 = t_2
+                        x_3 = t_3
+                        x_4 = t_4
+                        x_5 = t_5
+                        continue
+                      }
+                      case 1: {
+                        L.lean_dec(x_8)
+                        L.lean_dec(x_4)
+                        L.lean_dec(x_3)
+                        L.lean_dec(x_2)
+                        L.lean_dec(x_1)
+                        switch (x_15) {
+                          case 0: {
+                            L.lean_ctor_set_tag(x_14, 0)
+                            L.lean_ctor_set(x_14, 1, x_12)
+                            L.lean_ctor_set(x_14, 0, x_7)
+                            const x_25: Obj = x_14
+                            const x_26: Obj = L.lean_ctor(1, 1, 0, 0, x_25)
+                            return x_26
+                          }
+                          case 1: {
+                            const x_27: Obj = L.lean_ctor(0, 2, 0, 0, x_7, x_12)
+                            const x_25: Obj = x_27
+                            const x_26: Obj = L.lean_ctor(1, 1, 0, 0, x_25)
+                            return x_26
+                          }
+                          default: {
+                            throw new Error("no matching case")
+                          }
+                        }
+                      }
+                      default: {
+                        throw new Error("no matching case")
+                      }
+                    }
+                  }
+                  default: {
+                    throw new Error("no matching case")
+                  }
+                }
+              }
+              default: {
+                L.lean_dec(x_11)
+                L.lean_dec(x_10)
+                L.lean_dec(x_7)
+                const t_1: Obj = x_1
+                const t_2: Obj = x_2
+                const t_3: Obj = x_3
+                const t_4: Obj = x_4
+                const t_5: Obj = x_8
+                x_1 = t_1
+                x_2 = t_2
+                x_3 = t_3
+                x_4 = t_4
+                x_5 = t_5
+                continue
+              }
+            }
+          }
+          default: {
+            L.lean_dec(x_10)
+            L.lean_dec(x_7)
+            const t_1: Obj = x_1
+            const t_2: Obj = x_2
+            const t_3: Obj = x_3
+            const t_4: Obj = x_4
+            const t_5: Obj = x_8
+            x_1 = t_1
+            x_2 = t_2
+            x_3 = t_3
+            x_4 = t_4
+            x_5 = t_5
+            continue
+          }
+        }
+      }
+      default: {
+        throw new Error("no matching case")
+      }
+    }
+  }
+}
+
+function l_Pekopuzzle_findBasicAutoPlace__tc(x_1: Obj, x_2: Obj, x_3: Obj): Obj | L.Bounce {
+  L.lean_inc_n(x_1, 2)
+  const x_4: Obj = l_Pekopuzzle_allCoords(x_1)
+  const x_5: Obj = 0
+  L.lean_inc(x_3)
+  const x_6: Obj = l_List_filterTR_loop__at__Pekopuzzle_findLevel1_spec_1(x_3, x_4, x_5)
+  const x_7: Obj = l_Pekopuzzle_allGroups(x_1)
+  return { tc: 1, f: l_List_findSome_x63___at__Pekopuzzle_findBasicAutoPlace_spec_0__tc, a: [x_1, x_2, x_3, x_6, x_7] }
+}
+
+function l_Pekopuzzle_findBasicAutoPlace(x_1: Obj, x_2: Obj, x_3: Obj): Obj {
+  return L.lean_trampoline(l_Pekopuzzle_findBasicAutoPlace__tc(x_1, x_2, x_3))
+}
+
+function l_Pekopuzzle_findBasicAutoPlaceFlat(x_1: Obj, x_2: Obj, x_3: Obj): Obj {
+  const x_4: Obj = 0n
+  const x_5: number = L.lean_nat_dec_lt(x_4, x_1)
+  switch (x_5) {
+    case 0: {
+      L.lean_dec(x_3)
+      L.lean_dec(x_2)
+      L.lean_dec(x_1)
+      const x_6: Obj = 0
+      return x_6
+    }
+    case 1: {
+      const x_7: Obj = L.lean_array_get_size(x_2)
+      const x_8: Obj = L.lean_nat_mul(x_1, x_1)
+      const x_9: number = L.lean_nat_dec_eq(x_7, x_8)
+      switch (x_9) {
+        case 0: {
+          L.lean_dec(x_8)
+          L.lean_dec(x_3)
+          L.lean_dec(x_2)
+          L.lean_dec(x_1)
+          const x_10: Obj = 0
+          return x_10
+        }
+        case 1: {
+          const x_11: Obj = L.lean_array_get_size(x_3)
+          const x_12: number = L.lean_nat_dec_eq(x_11, x_8)
+          L.lean_dec(x_8)
+          switch (x_12) {
+            case 0: {
+              L.lean_dec(x_3)
+              L.lean_dec(x_2)
+              L.lean_dec(x_1)
+              const x_13: Obj = 0
+              return x_13
+            }
+            case 1: {
+              L.lean_inc_n(x_1, 3)
+              const x_14: Obj = L.lean_closure(l_Pekopuzzle_boardOfFlat__redArg__lam_0__boxed__tc, 4, [x_1, x_2])
+              const x_15: Obj = L.lean_closure(l__private_Pekopuzzle_Api_0_Pekopuzzle_stateOfFlat__boxed, 4, [x_1, x_3])
+              const x_16: Obj = l_Pekopuzzle_findBasicAutoPlace(x_1, x_14, x_15)
+              switch (L.lean_tag(x_16)) {
+                case 0: {
+                  L.lean_dec(x_1)
+                  const x_17: Obj = 0
+                  return x_17
+                }
+                case 1: {
+                  const x_18: Obj = L.lean_ctor_get(x_16, 0)
+                  const x_26: number = L.lean_is_shared(x_16)
+                  switch (x_26) {
+                    case 0: {
+                      const x_20: Obj = x_16
+                      const x_21: number = x_26
+                      const x_22: Obj = l__private_Pekopuzzle_Api_0_Pekopuzzle_toApiAction(x_1, x_18)
+                      L.lean_dec(x_1)
+                      switch (x_21) {
+                        case 0: {
+                          L.lean_ctor_set(x_20, 0, x_22)
+                          const x_24: Obj = x_20
+                          return x_24
+                        }
+                        case 1: {
+                          const x_25: Obj = L.lean_ctor(1, 1, 0, 0, x_22)
+                          const x_24: Obj = x_25
+                          return x_24
+                        }
+                        default: {
+                          throw new Error("no matching case")
+                        }
+                      }
+                    }
+                    case 1: {
+                      L.lean_inc(x_18)
+                      L.lean_dec(x_16)
+                      const x_20: Obj = undefined
+                      const x_21: number = x_26
+                      const x_22: Obj = l__private_Pekopuzzle_Api_0_Pekopuzzle_toApiAction(x_1, x_18)
+                      L.lean_dec(x_1)
+                      switch (x_21) {
+                        case 0: {
+                          L.lean_ctor_set(x_20, 0, x_22)
+                          const x_24: Obj = x_20
+                          return x_24
+                        }
+                        case 1: {
+                          const x_25: Obj = L.lean_ctor(1, 1, 0, 0, x_22)
+                          const x_24: Obj = x_25
+                          return x_24
+                        }
+                        default: {
+                          throw new Error("no matching case")
+                        }
+                      }
+                    }
+                    default: {
+                      throw new Error("no matching case")
+                    }
+                  }
+                }
+                default: {
+                  throw new Error("no matching case")
+                }
+              }
+            }
+            default: {
+              throw new Error("no matching case")
+            }
+          }
+        }
+        default: {
+          throw new Error("no matching case")
+        }
+      }
+    }
+    default: {
+      throw new Error("no matching case")
+    }
+  }
+}
+
 function l_Pekopuzzle_isValidSolutionFlat__lam_0__tc(x_1: Obj, x_2: Obj, x_3: Obj, x_4: Obj): Obj | L.Bounce {
   const x_8: Obj = L.lean_array_get_size(x_3)
   const x_9: number = L.lean_nat_dec_lt(x_4, x_8)
@@ -32422,27 +33002,33 @@ export const Pekopuzzle_ApiSolveResult: L.LeanSchema<Pekopuzzle_ApiSolveResultIn
 
 const $d0: L.TypeDesc<bigint> = L.natDesc
 const $d1: L.TypeDesc<bigint[]> = L.arrayDesc(L.natDesc)
-const $d2: L.TypeDesc<Pekopuzzle_ApiMoveExplanation> = $tPekopuzzle_ApiMoveExplanation
-const $d3: L.TypeDesc<boolean> = L.boolDesc
-const $d4: L.TypeDesc<Pekopuzzle_ApiSolveResult> = $tPekopuzzle_ApiSolveResult
-const $d5: L.TypeDesc<Pekopuzzle_ApiHintBatch | null> = L.optionDesc($tPekopuzzle_ApiHintBatch, "null")
-const $d6: L.TypeDesc<Pekopuzzle_ApiAction | null> = L.optionDesc($tPekopuzzle_ApiAction, "null")
+const $d2: L.TypeDesc<Pekopuzzle_ApiAction | null> = L.optionDesc($tPekopuzzle_ApiAction, "null")
+const $d3: L.TypeDesc<Pekopuzzle_ApiMoveExplanation> = $tPekopuzzle_ApiMoveExplanation
+const $d4: L.TypeDesc<boolean> = L.boolDesc
+const $d5: L.TypeDesc<Pekopuzzle_ApiSolveResult> = $tPekopuzzle_ApiSolveResult
+const $d6: L.TypeDesc<Pekopuzzle_ApiHintBatch | null> = L.optionDesc($tPekopuzzle_ApiHintBatch, "null")
+
+/** Lean `Pekopuzzle.findBasicAutoPlaceFlat : Nat → Array Nat → Array Nat → Option Pekopuzzle.ApiAction`. */
+function Pekopuzzle$findBasicAutoPlaceFlat(n: bigint | number, flatRegions: readonly (bigint | number)[], flatState: readonly (bigint | number)[]): Pekopuzzle_ApiAction | null {
+  return L.toTs($d2, l_Pekopuzzle_findBasicAutoPlaceFlat(L.toLean($d0, n, "n"), L.toLean($d1, flatRegions, "flatRegions"), L.toLean($d1, flatState, "flatState")))
+}
+L.leanName(Pekopuzzle$findBasicAutoPlaceFlat, "Pekopuzzle.findBasicAutoPlaceFlat")
 
 /** Lean `Pekopuzzle.explainMoveFlat : Nat → Array Nat → Array Nat → Nat → Nat → Nat → Pekopuzzle.ApiMoveExplanation`. */
 function Pekopuzzle$explainMoveFlat(n: bigint | number, flatRegions: readonly (bigint | number)[], prevFlatState: readonly (bigint | number)[], r: bigint | number, c: bigint | number, mark: bigint | number): Pekopuzzle_ApiMoveExplanation {
-  return L.toTs($d2, l_Pekopuzzle_explainMoveFlat(L.toLean($d0, n, "n"), L.toLean($d1, flatRegions, "flatRegions"), L.toLean($d1, prevFlatState, "prevFlatState"), L.toLean($d0, r, "r"), L.toLean($d0, c, "c"), L.toLean($d0, mark, "mark")))
+  return L.toTs($d3, l_Pekopuzzle_explainMoveFlat(L.toLean($d0, n, "n"), L.toLean($d1, flatRegions, "flatRegions"), L.toLean($d1, prevFlatState, "prevFlatState"), L.toLean($d0, r, "r"), L.toLean($d0, c, "c"), L.toLean($d0, mark, "mark")))
 }
 L.leanName(Pekopuzzle$explainMoveFlat, "Pekopuzzle.explainMoveFlat")
 
 /** Lean `Pekopuzzle.isValidSolutionFlat : Nat → Array Nat → Array Nat → Bool`. */
 function Pekopuzzle$isValidSolutionFlat(n: bigint | number, flatRegions: readonly (bigint | number)[], solCols: readonly (bigint | number)[]): boolean {
-  return L.toTs($d3, l_Pekopuzzle_isValidSolutionFlat(L.toLean($d0, n, "n"), L.toLean($d1, flatRegions, "flatRegions"), L.toLean($d1, solCols, "solCols")))
+  return L.toTs($d4, l_Pekopuzzle_isValidSolutionFlat(L.toLean($d0, n, "n"), L.toLean($d1, flatRegions, "flatRegions"), L.toLean($d1, solCols, "solCols")))
 }
 L.leanName(Pekopuzzle$isValidSolutionFlat, "Pekopuzzle.isValidSolutionFlat")
 
 /** Lean `Pekopuzzle.solveFlat : Nat → Nat → Array Nat → Pekopuzzle.ApiSolveResult`. */
 function Pekopuzzle$solveFlat(n: bigint | number, maxLevel: bigint | number, flatRegions: readonly (bigint | number)[]): Pekopuzzle_ApiSolveResult {
-  return L.toTs($d4, l_Pekopuzzle_solveFlat(L.toLean($d0, n, "n"), L.toLean($d0, maxLevel, "maxLevel"), L.toLean($d1, flatRegions, "flatRegions")))
+  return L.toTs($d5, l_Pekopuzzle_solveFlat(L.toLean($d0, n, "n"), L.toLean($d0, maxLevel, "maxLevel"), L.toLean($d1, flatRegions, "flatRegions")))
 }
 L.leanName(Pekopuzzle$solveFlat, "Pekopuzzle.solveFlat")
 
@@ -32454,23 +33040,24 @@ L.leanName(Pekopuzzle$classifyMoveFlat, "Pekopuzzle.classifyMoveFlat")
 
 /** Lean `Pekopuzzle.findHintBatchFlat : Nat → Nat → Array Nat → Array Nat → Option Pekopuzzle.ApiHintBatch`. */
 function Pekopuzzle$findHintBatchFlat(n: bigint | number, maxLevel: bigint | number, flatRegions: readonly (bigint | number)[], flatState: readonly (bigint | number)[]): Pekopuzzle_ApiHintBatch | null {
-  return L.toTs($d5, l_Pekopuzzle_findHintBatchFlat(L.toLean($d0, n, "n"), L.toLean($d0, maxLevel, "maxLevel"), L.toLean($d1, flatRegions, "flatRegions"), L.toLean($d1, flatState, "flatState")))
+  return L.toTs($d6, l_Pekopuzzle_findHintBatchFlat(L.toLean($d0, n, "n"), L.toLean($d0, maxLevel, "maxLevel"), L.toLean($d1, flatRegions, "flatRegions"), L.toLean($d1, flatState, "flatState")))
 }
 L.leanName(Pekopuzzle$findHintBatchFlat, "Pekopuzzle.findHintBatchFlat")
 
 /** Lean `Pekopuzzle.findHintFlat : Nat → Nat → Array Nat → Array Nat → Option Pekopuzzle.ApiAction`. */
 function Pekopuzzle$findHintFlat(n: bigint | number, maxLevel: bigint | number, flatRegions: readonly (bigint | number)[], flatState: readonly (bigint | number)[]): Pekopuzzle_ApiAction | null {
-  return L.toTs($d6, l_Pekopuzzle_findHintFlat(L.toLean($d0, n, "n"), L.toLean($d0, maxLevel, "maxLevel"), L.toLean($d1, flatRegions, "flatRegions"), L.toLean($d1, flatState, "flatState")))
+  return L.toTs($d2, l_Pekopuzzle_findHintFlat(L.toLean($d0, n, "n"), L.toLean($d0, maxLevel, "maxLevel"), L.toLean($d1, flatRegions, "flatRegions"), L.toLean($d1, flatState, "flatState")))
 }
 L.leanName(Pekopuzzle$findHintFlat, "Pekopuzzle.findHintFlat")
 
 /** Lean `Pekopuzzle.mayRequireHallFlat : Nat → Nat → Array Nat → Bool`. */
 function Pekopuzzle$mayRequireHallFlat(n: bigint | number, level: bigint | number, flatRegions: readonly (bigint | number)[]): boolean {
-  return L.toTs($d3, l_Pekopuzzle_mayRequireHallFlat(L.toLean($d0, n, "n"), L.toLean($d0, level, "level"), L.toLean($d1, flatRegions, "flatRegions")))
+  return L.toTs($d4, l_Pekopuzzle_mayRequireHallFlat(L.toLean($d0, n, "n"), L.toLean($d0, level, "level"), L.toLean($d1, flatRegions, "flatRegions")))
 }
 L.leanName(Pekopuzzle$mayRequireHallFlat, "Pekopuzzle.mayRequireHallFlat")
 
 export const Pekopuzzle: {
+  readonly findBasicAutoPlaceFlat: typeof Pekopuzzle$findBasicAutoPlaceFlat
   readonly explainMoveFlat: typeof Pekopuzzle$explainMoveFlat
   readonly isValidSolutionFlat: typeof Pekopuzzle$isValidSolutionFlat
   readonly solveFlat: typeof Pekopuzzle$solveFlat
@@ -32479,6 +33066,7 @@ export const Pekopuzzle: {
   readonly findHintFlat: typeof Pekopuzzle$findHintFlat
   readonly mayRequireHallFlat: typeof Pekopuzzle$mayRequireHallFlat
 } = {
+  findBasicAutoPlaceFlat: Pekopuzzle$findBasicAutoPlaceFlat,
   explainMoveFlat: Pekopuzzle$explainMoveFlat,
   isValidSolutionFlat: Pekopuzzle$isValidSolutionFlat,
   solveFlat: Pekopuzzle$solveFlat,
