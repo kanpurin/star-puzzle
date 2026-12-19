@@ -8,7 +8,7 @@ import {
   type Pekopuzzle_ApiGroup,
 } from "./_lean/Pekopuzzle/Api.ts";
 import { UI_STRINGS, type Lang } from "./i18n.ts";
-import { decodeBoardCode } from "./shareCode.ts";
+import { decodeBoardCode, solutionFamilyKey } from "./shareCode.ts";
 import { hardPuzzleScore, IDEAL_HARD_SCORE, meetsTopDifficulty, profileTrace } from "./difficulty.ts";
 import { findPairDeduction, type PairDeduction } from "./pairDeduction.ts";
 import { EXCLUDED, findSolutions, PLACED, solveExact, UNKNOWN } from "./exactSolver.ts";
@@ -514,6 +514,13 @@ export function findUpToTwoSolutions(regionGrid: number[][]): number[][] {
   return findSolutions(regionGrid, 2);
 }
 
+export function solutionFamilyForLayout(layout: string): string | null {
+  const regions = Array.from({ length: SIZE }, (_, r) =>
+    [...layout.slice(r * SIZE, (r + 1) * SIZE)].map(Number));
+  const [solution] = findSolutions(regions, 1);
+  return solution ? solutionFamilyKey(solution) : null;
+}
+
 function repairTowardUnique(regionGrid: number[][], solCols: number[]): boolean {
   const n = regionGrid.length;
   const dirs: readonly [number, number][] = [
@@ -691,8 +698,10 @@ export function generateCandidate(difficulty: Difficulty): number[][] | null {
 }
 
 // Perturb a verified layout, sometimes allowing the solution itself to change.
-function varyTopCandidate(): number[][] | null {
-  const code = TOP_RESERVE_CODES[Math.floor(Math.random() * TOP_RESERVE_CODES.length)];
+function varyTopCandidate(preferredCodes: readonly string[]): number[][] | null {
+  const preserveStars = preferredCodes.length > 0 && Math.random() < 0.75;
+  const codes = preserveStars ? preferredCodes : TOP_RESERVE_CODES;
+  const code = codes[Math.floor(Math.random() * codes.length)];
   const flat = decodeBoardCode(code);
   if (!flat) return null;
   const grid = Array.from({ length: SIZE }, (_, r) => flat.slice(r * SIZE, (r + 1) * SIZE));
@@ -703,7 +712,6 @@ function varyTopCandidate(): number[][] | null {
   const edits = Math.random() < 0.5
     ? 3 + Math.floor(Math.random() * 3)
     : 6 + Math.floor(Math.random() * 5);
-  const preserveStars = Math.random() < 0.75;
   for (let edit = 0; edit < edits; edit++) {
     for (const index of shuffle(cells)) {
       const r = Math.floor(index / SIZE);
@@ -728,30 +736,23 @@ function varyTopCandidate(): number[][] | null {
   return grid;
 }
 
-// A top-tier board must reach its first Lv5 deduction before the third star.
-// Skip the full Hall screen if Level 1 alone can already place three stars.
-function hasThreeBasicOpeningStars(flatRegions: number[]): boolean {
-  const marks = Array<number>(SIZE * SIZE).fill(UNKNOWN);
-  for (let placed = 0; placed < 3; placed++) {
-    const action = Pekopuzzle.findBasicAutoPlaceFlat(SIZE, flatRegions, marks);
-    if (!action) return false;
-    marks[Number(action.targetRow) * SIZE + Number(action.targetCol)] = PLACED;
-  }
-  return true;
-}
-
 export function generateVerifiedPuzzle(difficulty?: Difficulty): VerifiedPuzzle;
-export function generateVerifiedPuzzle(difficulty: Difficulty, attemptLimit: number, exclude?: (flat: number[]) => boolean): VerifiedPuzzle | null;
-export function generateVerifiedPuzzle(difficulty: Difficulty = "normal", attemptLimit = Infinity, exclude?: (flat: number[]) => boolean): VerifiedPuzzle | null {
+export function generateVerifiedPuzzle(difficulty: Difficulty, attemptLimit: number, exclude?: (flat: number[]) => boolean, excludedFamilies?: ReadonlySet<string>): VerifiedPuzzle | null;
+export function generateVerifiedPuzzle(difficulty: Difficulty = "normal", attemptLimit = Infinity, exclude?: (flat: number[]) => boolean, excludedFamilies: ReadonlySet<string> = new Set()): VerifiedPuzzle | null {
   const cfg = DIFFICULTY_CONFIG[difficulty] ?? DIFFICULTY_CONFIG.normal;
   let best: VerifiedPuzzle | null = null;
   let bestScore = -Infinity;
   // Once there is a valid board, limit extra work even when ideal boards are rare.
   let remainingAttempts = 12;
   const screened = new Set<string>();
+  const preferredCodes = difficulty === TOP_DIFFICULTY
+    ? TOP_RESERVE_CODES.filter(code => {
+      const family = solutionFamilyForLayout(decodeBoardCode(code)!.join(""));
+      return family !== null && !excludedFamilies.has(family);
+    }) : [];
   for (let attempt = 0; attempt < attemptLimit && (!best || remainingAttempts-- > 0); attempt++) {
     const regionGrid = difficulty === TOP_DIFFICULTY && attempt % 5 !== 4
-      ? varyTopCandidate() : generateCandidate(difficulty);
+      ? varyTopCandidate(preferredCodes) : generateCandidate(difficulty);
     if (!regionGrid) continue;
     const flatRegions = regionGrid.flat();
     if (exclude?.(flatRegions)) continue;
@@ -761,7 +762,6 @@ export function generateVerifiedPuzzle(difficulty: Difficulty = "normal", attemp
       if (screened.has(key)) continue;
       screened.add(key);
     }
-    if (difficulty === TOP_DIFFICULTY && hasThreeBasicOpeningStars(flatRegions)) continue;
     if (cfg.minLevel >= 4 && !Pekopuzzle.mayRequireHallFlat(SIZE, cfg.minLevel, flatRegions)) continue;
     const puzzle = verifyPuzzle(flatRegions, cfg.maxLevel, difficulty === TOP_DIFFICULTY);
     if (!puzzle || puzzle.maxLevelUsed < cfg.minLevel) continue;

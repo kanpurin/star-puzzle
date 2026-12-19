@@ -54,7 +54,29 @@ export function puzzleLayoutKey(flatRegions: readonly number[]): string {
 }
 
 export const RECENT_LAYOUT_COUNT = 8;
-export const MIN_BOUNDARY_CHANGES = 10;
+export const MIN_BOUNDARY_CHANGES = 36;
+
+// Eight orientations of a square, each mapping a destination cell to its source.
+const orientations = Array.from({ length: 8 }, (_, transform) =>
+  Array.from({ length: CELL_COUNT }, (_, index) => {
+    let r = Math.floor(index / GRID_SIZE), c = index % GRID_SIZE;
+    if (transform & 4) [r, c] = [c, r];
+    if (transform & 1) r = GRID_SIZE - 1 - r;
+    if (transform & 2) c = GRID_SIZE - 1 - c;
+    return r * GRID_SIZE + c;
+  }));
+
+export function solutionFamilyKey(solution: readonly number[]): string {
+  const stars = Array.from({ length: CELL_COUNT }, (_, i) => solution[Math.floor(i / GRID_SIZE)] === i % GRID_SIZE);
+  const variants = orientations.map(indices => {
+    const cols = Array<number>(GRID_SIZE);
+    indices.forEach((source, index) => {
+      if (stars[source]) cols[Math.floor(index / GRID_SIZE)] = index % GRID_SIZE;
+    });
+    return cols.join("");
+  });
+  return variants.sort()[0];
+}
 
 // The visible borders are invariant under relabeling the regions.
 export function puzzleBorders(layout: string): string {
@@ -67,12 +89,16 @@ export function puzzleBorders(layout: string): string {
 }
 
 export function distanceFromRecentBorders(layout: string, recentBorders: readonly string[]): number {
-  const borders = puzzleBorders(layout);
-  let closest = borders.length;
-  for (const recent of recentBorders) {
-    let changes = 0;
-    for (let i = 0; i < borders.length; i++) changes += Number(borders[i] !== recent[i]);
-    closest = Math.min(closest, changes);
+  const boundaryCount = 2 * GRID_SIZE * (GRID_SIZE - 1);
+  if (!recentBorders.length) return boundaryCount;
+  let closest = boundaryCount;
+  for (const orientation of orientations) {
+    const candidate = puzzleBorders(orientation.map(index => layout[index]).join(""));
+    for (const recent of recentBorders) {
+      let changes = 0;
+      for (let i = 0; i < boundaryCount; i++) changes += Number(candidate[i] !== recent[i]);
+      closest = Math.min(closest, changes);
+    }
   }
   return closest;
 }

@@ -1,7 +1,10 @@
 import assert from 'node:assert/strict';
 import { Pekopuzzle } from '../src/_lean/Pekopuzzle/Api.ts';
 import { ENHANCED_HINT_LEVEL, SIZE, findUpToTwoSolutions, generateCandidate, loadSharedPuzzle } from '../src/generator.ts';
-import { decodeBoardCode, encodeBoardCode } from '../src/shareCode.ts';
+import {
+  decodeBoardCode, encodeBoardCode, distanceFromRecentBorders, puzzleBorders,
+  puzzleLayoutKey, solutionFamilyKey,
+} from '../src/shareCode.ts';
 import { meetsTopDifficulty, topBreakthroughs } from '../src/difficulty.ts';
 import { solveWithRegionPairs } from '../src/extendedSolver.ts';
 import { findPairDeduction } from '../src/pairDeduction.ts';
@@ -82,6 +85,7 @@ for (let col = 0; col < SIZE - 1; col++) {
 assert(multiAnswerChecks > 0);
 
 assert.equal(new Set(TOP_RESERVE_CODES).size, TOP_RESERVE_CODES.length);
+const reserveFamilies = new Set();
 const oldReserve = loadSharedPuzzle('AKUHQRMAuQFDfSzIB-NUyTiPFZomNtG2gabfM8CZm20f');
 assert(oldReserve?.maxLevelUsed === 5 && topBreakthroughs(oldReserve.trace).length === 1);
 assert(!meetsTopDifficulty(oldReserve.trace), 'A single Lv5 deduction must not qualify');
@@ -96,8 +100,15 @@ for (const code of TOP_RESERVE_CODES) {
   assert(puzzle?.maxLevelUsed === 5 && meetsTopDifficulty(puzzle.trace),
     `Reserve board ${code} must need distinct early and late Lv5 deductions`);
   const [early, ...later] = topBreakthroughs(puzzle.trace);
-  assert(early.placed <= 2 && later.some(step => step.resumed && step.settled >= 41 && step.placed > early.placed));
+  assert(early && later.some(step => step.resumed && step.settled >= 41));
   assert.deepEqual(puzzle.solutionCols, exact[0].map(cell => cell % SIZE));
+  const family = solutionFamilyKey(puzzle.solutionCols);
+  assert.equal(solutionFamilyKey(puzzle.solutionCols.slice().reverse()), family);
+  assert.equal(solutionFamilyKey(puzzle.solutionCols.map(c => SIZE - 1 - c)), family);
+  const layout = puzzleLayoutKey(regions);
+  const reflected = groupRows(regions).map(row => row.slice().reverse()).flat();
+  assert.equal(distanceFromRecentBorders(puzzleLayoutKey(reflected), [puzzleBorders(layout)]), 0);
+  reserveFamilies.add(family);
   const state = Array(regions.length).fill(0);
   for (const action of four.trace) {
     replayMark(state, [Number(action.targetRow), Number(action.targetCol)], Number(action.rule) === 0 ? 1 : 2, exact[0]);
@@ -105,6 +116,7 @@ for (const code of TOP_RESERVE_CODES) {
   const hint = Pekopuzzle.findHintFlat(SIZE, 5, regions, state);
   assert.equal(Number(hint?.level), 5, `No Lv5 hint at the bottleneck of reserve board ${code}`);
 }
+assert(reserveFamilies.size >= 15, 'The top reserves must contain at least fifteen distinct star placements');
 
 function auditPairSolver(grid, exact) {
   const solutionCols = exact.map(cell => cell % SIZE);

@@ -64,7 +64,6 @@ export function topBreakthroughs(trace: readonly Pekopuzzle_ApiAction[]) {
 
 export function meetsTopDifficulty(trace: readonly Pekopuzzle_ApiAction[]): boolean {
   const [opening, ...later] = topBreakthroughs(trace);
-  // At least half the 9×9 grid is known and a star was placed between the breakthroughs.
-  return opening !== undefined && opening.placed <= 2
-    && later.some(next => next.resumed && next.settled >= 41 && next.placed > opening.placed);
+  // Distinct Lv5 arguments must be separated by progress using simpler logic.
+  return opening !== undefined && later.some(next => next.resumed && next.settled >= 41);
 }
