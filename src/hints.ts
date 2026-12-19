@@ -12,6 +12,7 @@ import {
   type RelationKind,
 } from "./i18n.ts";
 import type { Pekopuzzle_ApiAction, Pekopuzzle_ApiGroup } from "./_lean/Pekopuzzle/Api.ts";
+import type { BugPlusOne } from "./bugPlusOne.ts";
 
 export interface HintView {
   /** Short technique name shown in the pill, e.g. "Locked Line" */
@@ -22,6 +23,35 @@ export interface HintView {
   applyLabel: string;
   legend: string;
   evidence?: string[];
+}
+
+export function describeBugPlusOne(bug: BugPlusOne, size: number, lang: Lang): HintView {
+  const coord = ([r, c]: [number, number]) => formatCoordForLang(r, c, size, lang);
+  const target = coord(bug.target);
+  const ja = lang === "ja";
+  let message: string;
+  if (bug.kind === "cycle") {
+    message = ja
+      ? `BUG＋1。 ${target} を×と仮定すると、2候補の連鎖を交互にたどって出発点へ戻ったとき、★と×が逆になり矛盾します。したがってここは★です。`
+      : `BUG+1: excluding ${target} creates an odd cycle of paired candidates. The starting cell would have to be both a star and a cross, so place a star at ${target}.`;
+  } else if (bug.kind === "conflicts") {
+    message = ja
+      ? `BUG＋1。 ${target} を×と仮定すると、候補2マスの連鎖ができます。連鎖の起点を★にしても×にしても、接する2マスに★が置かれてしまいます。したがってここは★です。`
+      : `BUG+1: excluding ${target} creates a chain of paired candidates. Both choices for its starting cell force touching stars, so place a star at ${target}.`;
+  } else {
+    message = ja
+      ? `BUG＋1。 ${target} を×と仮定すると、強調した候補群に2通りの入れ替えが成立します。唯一解に反するので、ここは★です。`
+      : `BUG+1: excluding ${target} leaves an interchangeable pair of patterns, contradicting uniqueness.`;
+  }
+  const evidence = bug.alternatives.map((path, i) => {
+    const coordinates = path.map(coord).join(bug.kind === "exchange" ? " ＋ " : " → ");
+    if (bug.kind !== "conflicts") return coordinates;
+    const initial = i < 2 ? "×" : "★";
+    return ja ? `起点${initial}の場合・連鎖${i % 2 + 1}　${coordinates}`
+      : `Start ${initial}, chain ${i % 2 + 1}: ${coordinates}`;
+  });
+  return { tag: "BUG+1", level: 6, legend: UI_STRINGS[lang].hints.legendPlace,
+    message, evidence, applyLabel: PAIR_HINT_STRINGS[lang].place };
 }
 
 function localizedRegionName(idx: number, lang: Lang): string | undefined {
@@ -139,6 +169,7 @@ export function describeHint(hint: HumanHint, regionGrid: number[][], lang: Lang
   if (hint.kind === "exactPlacement") {
     return { level: null, legend: "", tag: "", message: extra.exact(coord), applyLabel: extra.place };
   }
+  if (hint.kind === "bugPlusOne") return describeBugPlusOne(hint.deduction, regionGrid.length, lang);
   if (hint.kind === "regionPair") {
     const [a, b] = hint.deduction.regions.map(idx => h.regionGroup(localizedRegionName(idx, lang), idx));
     const evidence = hint.deduction.pairs.map(pair =>

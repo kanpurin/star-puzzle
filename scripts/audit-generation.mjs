@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { Pekopuzzle } from '../src/_lean/Pekopuzzle/Api.ts';
-import { ENHANCED_HINT_LEVEL, SIZE, findUpToTwoSolutions, generateCandidate, loadSharedPuzzle } from '../src/generator.ts';
+import { ENHANCED_HINT_LEVEL, SIZE, findUpToTwoSolutions, generateCandidate, loadBugPuzzle, loadSharedPuzzle } from '../src/generator.ts';
 import {
   decodeBoardCode, encodeBoardCode, distanceFromRecentBorders, puzzleBorders,
   puzzleLayoutKey, solutionFamilyKey,
@@ -118,9 +118,41 @@ for (const code of TOP_RESERVE_CODES) {
 }
 assert(reserveFamilies.size >= 15, 'The top reserves must contain at least fifteen distinct star placements');
 
+for (const [code, kind] of [
+  ['AbKyuZEcocTLLIgS0ZdH3qo40nPV6l8de6C3UTlHeSwv', 'conflicts'],
+  ['AVIcjllEmozPFl1SvnuRh8kRwB4hmDNtto-WuRxoZ084', 'cycle'],
+]) {
+  const puzzle = loadBugPuzzle(code);
+  assert(puzzle?.extendedSteps, 'Generated BUG+1 example must have a verified complete trace');
+  const exact = exactSolutions(puzzle.flatRegions);
+  assert.equal(exact.length, 1);
+  const state = Array(SIZE * SIZE).fill(0);
+  let found = false;
+  for (const step of puzzle.extendedSteps) {
+    if (step.kind === 'bugPlusOne') {
+      const hint = dispatchLogicRequest({
+        id: 0, kind: 'hint', regionGrid: puzzle.regionGrid, flatRegions: puzzle.flatRegions,
+        playerStateGrid: groupRows(state), solutionCols: puzzle.solutionCols, maxLevel: ENHANCED_HINT_LEVEL,
+      }).hint;
+      assert.equal(hint?.kind, 'bugPlusOne');
+      assert.equal(hint.deduction.kind, kind);
+      assert.deepEqual(hint.targets, [step.deduction.target]);
+      assert(describeHint(hint, puzzle.regionGrid, 'ja').evidence?.length);
+      replayMark(state, step.deduction.target, 1, exact[0]);
+      found = true;
+    } else {
+      const targets = step.kind === 'lean' ? step.targets : step.deduction.targets;
+      const mark = step.kind === 'lean' && Number(step.action.rule) === 0 ? 1 : 2;
+      for (const target of targets) replayMark(state, target, mark, exact[0]);
+    }
+  }
+  assert(found);
+  assert.deepEqual(groupRows(state).map(row => row.indexOf(1)), puzzle.solutionCols);
+}
+
 function auditPairSolver(grid, exact) {
   const solutionCols = exact.map(cell => cell % SIZE);
-  const { solution, steps } = solveWithRegionPairs(grid);
+  const { solution, steps } = solveWithRegionPairs(grid, false);
   if (solution) assert.deepEqual(solution, solutionCols);
   const state = Array(SIZE * SIZE).fill(0);
   let first = null;
@@ -133,9 +165,13 @@ function auditPairSolver(grid, exact) {
         const request = { id: 1, kind: 'hint', regionGrid: grid, flatRegions: grid.flat(),
           playerStateGrid: groupRows(state), solutionCols, maxLevel: ENHANCED_HINT_LEVEL };
         const { hint } = dispatchLogicRequest(request);
-        assert.equal(hint?.kind, 'regionPair');
-        assert.deepEqual(hint.targets, first.targets);
-        assert.equal(describeHint(hint, grid, 'ja').evidence.length, first.pairs.length);
+        if (hint?.kind === 'bugPlusOne') {
+          assert(exact.includes(hint.targets[0][0] * SIZE + hint.targets[0][1]));
+        } else {
+          assert.equal(hint?.kind, 'regionPair');
+          assert.deepEqual(hint.targets, first.targets);
+          assert.equal(describeHint(hint, grid, 'ja').evidence.length, first.pairs.length);
+        }
 
         const [r, c] = first.targets[0];
         request.playerStateGrid[r][c] = 1;
@@ -151,7 +187,7 @@ function auditPairSolver(grid, exact) {
   if (!solution) {
     const { hint } = dispatchLogicRequest({ id: 2, kind: 'hint', regionGrid: grid, flatRegions: grid.flat(),
       playerStateGrid: groupRows(state), solutionCols, maxLevel: ENHANCED_HINT_LEVEL });
-    assert.equal(hint?.kind, 'exactPlacement', 'The game should offer a complete-search hint after deductions stall');
+    assert(hint?.kind === 'exactPlacement' || hint?.kind === 'bugPlusOne', 'The game should offer a sound placement after earlier deductions stall');
     const [r, c] = hint.targets[0];
     assert.equal(c, solutionCols[r]);
     assert.equal(state[r * SIZE + c], 0);

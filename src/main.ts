@@ -2,14 +2,14 @@
 import './styles.css';
 import { PuzzlePool } from './puzzlePool.ts';
 import { LogicWorkerClient } from './logicClient.ts';
-import { ENHANCED_HINT_LEVEL, EXCLUDED, PLACED, UNKNOWN, getRegionMeta, type VerifiedPuzzle, type HumanHint } from './generator.ts';
-import { describeHint, describeAction } from './hints.ts';
+import { ENHANCED_HINT_LEVEL, EXCLUDED, PLACED, UNKNOWN, getRegionMeta, loadBugPuzzle, type VerifiedPuzzle, type HumanHint } from './generator.ts';
+import { describeHint, describeAction, describeBugPlusOne } from './hints.ts';
 import { STAR_UI as U } from './i18n.ts';
 import { Pekopuzzle } from './_lean/Pekopuzzle/Api.ts';
 import { findLineExclusions } from './lineExclusions.ts';
 
 const root = document.querySelector<HTMLDivElement>('#app')!;
-root.innerHTML = `<header><span class="brand">✦</span><h1>${U.title}</h1><span class="badge">${U.hard}</span></header>
+root.innerHTML = `<header><span class="brand">✦</span><h1>${U.title}</h1><span id="difficulty" class="badge">${U.hard}</span></header>
 <p class="intro">${U.intro}</p><div class="toolbar"><span id="remaining"></span><button id="undo">${U.undo}</button><button id="reset">${U.reset}</button></div>
 <div id="board" role="group" aria-label="${U.board}"></div><p id="status" role="status"></p>
 <div class="actions"><button id="hint">${U.hint}</button><button id="new" class="primary">${U.new}</button></div>
@@ -215,13 +215,16 @@ board.addEventListener('pointerup',e=>{
 board.addEventListener('pointercancel',()=>{drag=null;clearTap();});
 board.addEventListener('lostpointercapture',()=>{drag=null;});
 window.addEventListener('blur',()=>{drag=null;clearTap();stopAutoStars();});
-async function newPuzzle() {
+async function newPuzzle(bugCode: string | null = null) {
   if(loading)return;
   loading=true;clearTap();stopAutoStars();invalidate();render();el('status').textContent=U.loading;
   el<HTMLButtonElement>('new').disabled=true;
   let failed = false;
   try {
-    puzzle = await pool.take();
+    const next = bugCode ? loadBugPuzzle(bugCode) : await pool.take();
+    if (!next) throw new Error('Invalid BUG+1 puzzle');
+    puzzle = next;
+    el('difficulty').textContent = puzzle.extendedSteps ? 'BUG＋1' : U.hard;
     el<HTMLDetailsElement>('proof').open = false;
     reset();
     fillOpeningAssists();
@@ -281,7 +284,7 @@ el('apply').onclick=()=>{
   clearTap();const selected=hint;save();
   for(const [r,c] of selected.targets) {
     if (selected.kind === 'mistakeX' || selected.kind === 'mistakeStar') grid[r][c] = UNKNOWN;
-    else if (selected.kind === 'exactPlacement' || (selected.kind === 'deduction' && Number(selected.action.rule) === 0)) grid[r][c] = PLACED;
+    else if (selected.kind === 'exactPlacement' || selected.kind === 'bugPlusOne' || (selected.kind === 'deduction' && Number(selected.action.rule) === 0)) grid[r][c] = PLACED;
     else grid[r][c] = EXCLUDED;
     if(grid[r][c]===1)excludeAround(r,c);
   }
@@ -293,7 +296,32 @@ el('closeHint').onclick=()=>{closeHint();render();};
 el('proof').addEventListener('toggle',()=>{
   const list=el('proofList');list.replaceChildren();
   if(!puzzle||!el<HTMLDetailsElement>('proof').open)return;
-  for(const action of puzzle.trace){const item=document.createElement('li');item.textContent=neutral(describeAction(action,puzzle.regionGrid,undefined,'ja').message);list.append(item);}
+  const steps = puzzle.extendedSteps ?? puzzle.trace.map(action => ({ kind: 'lean' as const, action }));
+  for (const step of steps) {
+    const item = document.createElement('li');
+    if (step.kind === 'lean') {
+      item.textContent = neutral(describeAction(step.action, puzzle.regionGrid, undefined, 'ja').message);
+    } else {
+      const view = step.kind === 'bugPlusOne'
+        ? describeBugPlusOne(step.deduction, puzzle.regionGrid.length, 'ja')
+        : describeHint({ kind: 'regionPair', deduction: step.deduction, targets: step.deduction.targets,
+            premiseCells: [], scopeCells: [] }, puzzle.regionGrid, 'ja');
+      item.textContent = neutral(view.message);
+      if (view.evidence?.length) {
+        const details = document.createElement('details');
+        const summary = document.createElement('summary');
+        summary.textContent = U.hintEvidence;
+        details.append(summary);
+        for (const text of view.evidence) {
+          const line = document.createElement('p');
+          line.textContent = text;
+          details.append(line);
+        }
+        item.append(details);
+      }
+    }
+    list.append(item);
+  }
 });
 document.addEventListener('keydown',e=>{if(e.key.toLowerCase()==='z'&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&!e.repeat)el('undo').click();});
-newPuzzle();
+void newPuzzle(new URLSearchParams(location.search).get('bug'));

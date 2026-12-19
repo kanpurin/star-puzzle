@@ -11,6 +11,8 @@ import { UI_STRINGS, type Lang } from "./i18n.ts";
 import { decodeBoardCode, solutionFamilyKey } from "./shareCode.ts";
 import { hardPuzzleScore, IDEAL_HARD_SCORE, meetsTopDifficulty, profileTrace } from "./difficulty.ts";
 import { findPairDeduction, type PairDeduction } from "./pairDeduction.ts";
+import { findBugPlusOne, type BugPlusOne } from "./bugPlusOne.ts";
+import { solveWithRegionPairs, type ExtendedStep } from "./extendedSolver.ts";
 import { EXCLUDED, findSolutions, PLACED, solveExact, UNKNOWN } from "./exactSolver.ts";
 import { TOP_RESERVE_CODES } from "./topReserves.ts";
 
@@ -94,6 +96,7 @@ export interface VerifiedPuzzle {
   solutionCols: number[];
   maxLevelUsed: number;
   trace: Pekopuzzle_ApiAction[];
+  extendedSteps?: ExtendedStep[];
   difficulty: Difficulty;
 }
 
@@ -108,6 +111,7 @@ export type HumanHint = {
   | { kind: "mistakeStar"; action?: never }
   | { kind: "deduction"; action: Pekopuzzle_ApiAction }
   | { kind: "regionPair"; deduction: PairDeduction; action?: never }
+  | { kind: "bugPlusOne"; deduction: BugPlusOne; action?: never }
   | { kind: "exactPlacement"; action?: never }
 );
 
@@ -228,6 +232,14 @@ export function findHumanHint(
     }
   }
 
+  if (maxLevel >= ENHANCED_HINT_LEVEL) {
+    const bug = findBugPlusOne(regionGrid, playerStateGrid);
+    if (bug) {
+      const premises = new Map<string, Cell>();
+      for (const cells of bug.alternatives) for (const cell of cells) premises.set(cell.join(","), cell);
+      return { kind: "bugPlusOne", deduction: bug, targets: [bug.target], premiseCells: [...premises.values()], scopeCells: [] };
+    }
+  }
   const batch = Pekopuzzle.findHintBatchFlat(n, Math.min(maxLevel, 5), flatRegions, playerStateGrid.flat());
   if (maxLevel >= ENHANCED_HINT_LEVEL && (!batch?.targets.length || Number(batch.action.level) >= 5)) {
     const deduction = findPairDeduction(regionGrid, playerStateGrid);
@@ -789,4 +801,19 @@ export function difficultyFromMaxLevel(maxLevelUsed: number): Difficulty {
 export function loadSharedPuzzle(code: string): VerifiedPuzzle | null {
   const flatRegions = decodeBoardCode(code);
   return flatRegions ? verifyPuzzle(flatRegions, 5) : null;
+}
+
+/** A separately selectable puzzle with a verified BUG+1 deduction in its solution. */
+export function loadBugPuzzle(code: string): VerifiedPuzzle | null {
+  const flatRegions = decodeBoardCode(code);
+  if (!flatRegions) return null;
+  const regionGrid = Array.from({ length: SIZE }, (_, r) => flatRegions.slice(r * SIZE, (r + 1) * SIZE));
+  const exact = solveExact(regionGrid);
+  if (exact.kind !== "unique") return null;
+  const extended = solveWithRegionPairs(regionGrid);
+  if (!extended.solution || !extended.steps.some(step => step.kind === "bugPlusOne")
+    || !extended.solution.every((col, r) => col === exact.solution[r])) return null;
+  const trace = extended.steps.flatMap(step => step.kind === "lean" ? [step.action] : []);
+  return { regionGrid, flatRegions, solutionCols: exact.solution, maxLevelUsed: ENHANCED_HINT_LEVEL,
+    trace, extendedSteps: extended.steps, difficulty: TOP_DIFFICULTY };
 }

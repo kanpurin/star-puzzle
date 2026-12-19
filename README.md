@@ -33,6 +33,24 @@ npm run audit:exact
 
 If leanfran cannot locate the Lean toolchain, set `LEAN_SYSROOT` to your Lean installation directory (`lean --print-prefix`).
 
+## BUG+1
+
+`StarBug.lean` proves two related deductions on the exact-one row, column and region constraints and the non-touching rule. `checkBugFlat_sound` uses uniqueness: if removing an extra candidate permits two interchangeable patterns, the extra candidate must be a star. `checkBinaryBugFlat_sound` verifies a stronger kind of certificate in which removing the candidate makes both orientations of the resulting two-candidate chain impossible, either because of an odd cycle or because each orientation forces touching stars. The TypeScript finder proposes certificates, and only certificates accepted by the Lean-generated checker become deductions. The binary-chain checker does not require a uniqueness assumption.
+
+Regenerate the checker with the same Lean and leanfran versions used above:
+
+```sh
+lake build
+leanfran --lang typescript module generate --module-name StarBug --roots StarBug.checkBugFlat StarBug.checkBinaryBugFlat --search-path .lake/build/lib/lean --output-file src/_lean/StarBug.ts --output text
+```
+
+Two independently generated example boards are available through the game:
+
+- [Opposite orientations both force touching stars](https://kanpurin.github.io/star-puzzle/?bug=AbKyuZEcocTLLIgS0ZdH3qo40nPV6l8de6C3UTlHeSwv)
+- [Odd cycle of two-candidate groups](https://kanpurin.github.io/star-puzzle/?bug=AVIcjllEmozPFl1SvnuRh8kRwB4hmDNtto-WuRxoZ084)
+
+Both examples are checked for uniqueness by the exact solver and checked for a complete deduction trace using BUG+1, before they are displayed.
+
 ## Puzzle generation
 
 The generator uses a lightweight search to sample alternative placements and prefers boundary edits that rule out more of them while keeping every region connected. To accept a puzzle, the Lean-generated exhaustive solver must find exactly one solution and agree with the deduction solver. The deduction solver checks the required difficulty and provides the proof trace.
